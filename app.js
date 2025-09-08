@@ -75,25 +75,26 @@ function loadOrCreateWorkbook() {
 }
 
 function savePostToExcel({ title, content, images, createdAt }) {
-  const wb = loadOrCreateWorkbook();
-
-  const rows = [
-    ['Feld', 'Wert'],
-    ['Titel', title],
-    ['Inhalt', content],
-    ['Bilder', images.join(', ')],
-    ['ErstelltAm', createdAt.toISOString()],
-  ];
-
-  const ws = xlsx.utils.aoa_to_sheet(rows);
-  const sheetName = formatSheetName(createdAt);
-  const safeSheetName = sheetName.slice(0, 31);
-
-  xlsx.utils.book_append_sheet(wb, ws, safeSheetName);
-  xlsx.writeFile(wb, EXCEL_FILE);
-
-  return safeSheetName;
-}
+    const wb = loadOrCreateWorkbook();
+  
+    // Zeile 1 = Überschrift, Zeile 2 = Inhalt, Zeile 3 = Bildpfade
+    const rows = [
+      ['Überschrift', title || ''],
+      ['Inhalt', content || ''],
+      ['Bilder', (images || []).join(', ')], // mehrere Bilder als kommagetrennte Liste
+    ];
+  
+    const ws = xlsx.utils.aoa_to_sheet(rows);
+  
+    // Sheet-Name = Zeitstempel (max 31 Zeichen wegen Excel-Limit)
+    const sheetName = formatSheetName(createdAt).slice(0, 31);
+  
+    xlsx.utils.book_append_sheet(wb, ws, sheetName);
+    xlsx.writeFile(wb, EXCEL_FILE);
+  
+    return sheetName;
+  }
+  
 
 // ---------- Routen ----------
 app.get('/', (req, res) => {
@@ -127,12 +128,15 @@ app.get('/admin/create', requireAuth, (req, res) => {
 
 // Post speichern
 app.post('/admin/create', requireAuth, upload.array('images', 5), (req, res) => {
-  const { title, content } = req.body;
-  const createdAt = new Date();
-  const images = req.files.map(f => '/uploads/' + f.filename);
-
-  savePostToExcel({ title, content, images, createdAt });
-  res.redirect('/admin/create?saved=1');
-});
+    const { title, content } = req.body;
+    const createdAt = new Date();
+  
+    // Bildpfade relativ zum Server (so wie im Frontend nutzbar)
+    const images = (req.files || []).map(f => '/uploads/' + f.filename);
+  
+    savePostToExcel({ title, content, images, createdAt });
+    res.redirect('/admin/create?saved=1');
+  });
+  
 
 app.listen(PORT, () => console.log(`Server läuft auf http://localhost:${PORT}`));
