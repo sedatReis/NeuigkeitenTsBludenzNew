@@ -1,0 +1,138 @@
+// server.js
+// Express-Server mit ausgelagerten HTML-Dateien im public-Ordner
+
+const express = require('express');
+const session = require('express-session');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+const xlsx = require('xlsx');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// ---------- Konfiguration ----------
+const ADMIN_USER = 'admin';
+const ADMIN_PASS = 'admin';
+const UPLOAD_DIR = path.join(__dirname, 'uploads');
+const EXCEL_FILE = path.join(__dirname, 'posts.xlsx');
+
+if (!fs.existsSync(UPLOAD_DIR)) {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
+
+// Multer Storage-Konfiguration
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, UPLOAD_DIR),
+  filename: (req, file, cb) => {
+    const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const ext = path.extname(file.originalname);
+    cb(null, unique + ext);
+  }
+});
+const upload = multer({ storage });
+
+app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static(UPLOAD_DIR));
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || 'super-secret',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { maxAge: 1000 * 60 * 60 } // 1 Stunde
+  })
+);
+
+// ---------- Hilfsfunktionen ----------
+function isAuthed(req) {
+  return req.session && req.session.user === ADMIN_USER;
+}
+
+function requireAuth(req, res, next) {
+  if (isAuthed(req)) return next();
+  res.redirect('/admin');
+}
+
+function formatSheetName(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return (
+    date.getFullYear() +
+    '-' + pad(date.getMonth() + 1) +
+    '-' + pad(date.getDate()) +
+    '_' + pad(date.getHours()) +
+    '-' + pad(date.getMinutes()) +
+    '-' + pad(date.getSeconds())
+  );
+}
+
+function loadOrCreateWorkbook() {
+  if (fs.existsSync(EXCEL_FILE)) {
+    return xlsx.readFile(EXCEL_FILE);
+  }
+  return xlsx.utils.book_new();
+}
+
+function savePostToExcel({ title, content, images, createdAt }) {
+  const wb = loadOrCreateWorkbook();
+
+  const rows = [
+    ['Feld', 'Wert'],
+    ['Titel', title],
+    ['Inhalt', content],
+    ['Bilder', images.join(', ')],
+    ['ErstelltAm', createdAt.toISOString()],
+  ];
+
+  const ws = xlsx.utils.aoa_to_sheet(rows);
+  const sheetName = formatSheetName(createdAt);
+  const safeSheetName = sheetName.slice(0, 31);
+
+  xlsx.utils.book_append_sheet(wb, ws, safeSheetName);
+  xlsx.writeFile(wb, EXCEL_FILE);
+
+  return safeSheetName;
+}
+
+// ---------- Routen ----------
+app.get('/', (req, res) => {
+  res.redirect('/admin');
+});
+
+// Login-Form
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'login.html'));
+});
+
+// Login-Handling
+app.post('/admin', (req, res) => {
+  const { username, password } = req.body;
+  if (username === ADMIN_USER && password === ADMIN_PASS) {
+    req.session.user = ADMIN_USER;
+    return res.redirect('/admin/create');
+  }
+  res.redirect('/admin?error=1');
+});
+
+// Logout
+app.get('/logout', (req, res) => {
+  req.session.destroy(() => res.redirect('/admin'));
+});
+
+// Formular zur Beitragserstellung
+app.get('/admin/create', requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'create.html'));
+});
+
+// Post speichern
+app.post('/admin/create', requireAuth, upload.array('images', 5), (req, res) => {
+  const { title, content } = req.body;
+  const createdAt = new Date();
+  const images = req.files.map(f => '/uploads/' + f.filename);
+
+  savePostToExcel({ title, content, images, createdAt });
+  res.redirect('/admin/create?saved=1');
+});
+
+app.listen(PORT, () => console.log(`Server läuft auf http://localhost:${PORT}`));
