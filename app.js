@@ -95,8 +95,55 @@ function savePostToExcel({ title, content, images, createdAt }) {
     return sheetName;
   }
   
+  function readAllPosts() {
+    if (!fs.existsSync(EXCEL_FILE)) return [];
+  
+    const wb = xlsx.readFile(EXCEL_FILE);
+    const posts = wb.SheetNames.map((name) => {
+      const ws = wb.Sheets[name];
+      const rows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true }) || [];
+  
+      const title = rows?.[0]?.[1] || '';   // Zeile 1, Spalte B
+      const content = rows?.[1]?.[1] || ''; // Zeile 2, Spalte B
+      const imagesStr = rows?.[2]?.[1] || '';// Zeile 3, Spalte B
+      const images = imagesStr
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+  
+      return {
+        id: name,            // Sheet-Name = ID/Zeitstempel
+        title,
+        content,
+        images,
+        sheetName: name
+      };
+    });
+  
+    // Nach Zeitstempel absteigend (neueste oben)
+    posts.sort((a, b) => b.sheetName.localeCompare(a.sheetName));
+    return posts;
+  }
+
+
 
 // ---------- Routen ----------
+
+app.get('/api/posts', (req, res) => {
+    try {
+      const posts = readAllPosts();
+      res.json(posts);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: 'Konnte Beiträge nicht laden.' });
+    }
+  });
+  
+  // --- Seite zum Anzeigen der Beiträge ---
+  app.get('/posts', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'posts.html'));
+  });
+
 app.get('/', (req, res) => {
   res.redirect('/admin');
 });
