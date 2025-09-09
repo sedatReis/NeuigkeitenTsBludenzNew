@@ -2,174 +2,357 @@
 <html lang="de">
 <head>
   <meta charset="utf-8" />
-  <title>Beiträge</title>
+  <title>Neuigkeiten</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <style>
-    body { font-family: Arial, sans-serif; background:#f7f7fb; margin:0; padding:24px; }
-    h1 { text-align:center; margin:0 0 24px; }
+    /* ===== Design-Variablen ===== */
+    :root{
+      --bg: #0f1420;
+      --bg-soft: #111827;
+      --card: #0b1220;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --primary: #3b82f6;
+      --ring: rgba(59,130,246,.35);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: light){
+      :root{
+        --bg: #f7f7fb;
+        --bg-soft: #eef2ff;
+        --card: #ffffff;
+        --text: #111827;
+        --muted: #6b7280;
+        --shadow: 0 10px 30px rgba(20,20,20,.1);
+      }
+    }
 
-    .grid {
-      display: grid;
-      gap: 16px;
+    /* ===== Base ===== */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 500px at 80% -50%, rgba(59,130,246,.25), transparent 60%),
+                  radial-gradient(1000px 500px at 0% -40%, rgba(99,102,241,.25), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+    }
+    a{color:inherit}
+
+    /* ===== Header / Hero ===== */
+    header{
+      position: sticky; top:0; z-index:50;
+      backdrop-filter: saturate(140%) blur(10px);
+      background: linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,0));
+    }
+    .nav{
+      max-width:1100px; margin:0 auto; padding:16px 20px;
+      display:flex; align-items:center; gap:14px; justify-content:space-between;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.2px;
+    }
+    .brand-badge{
+      width:34px; height:34px; border-radius:10px;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      box-shadow: 0 6px 16px rgba(99,102,241,.5);
+    }
+    .btn{
+      display:inline-flex; align-items:center; gap:8px;
+      background:linear-gradient(135deg,#60a5fa,#3b82f6);
+      padding:10px 14px; border-radius:12px; color:white; text-decoration:none; font-weight:600;
+      box-shadow: 0 10px 20px rgba(59,130,246,.35);
+    }
+
+    .hero{
+      max-width:1100px; margin:16px auto 8px; padding:18px 20px 10px;
+    }
+    .hero h1{
+      margin:0 0 6px; font-size:clamp(28px, 4vw, 42px); line-height:1.1;
+      letter-spacing:.3px;
+      background: linear-gradient(90deg,#fff, #c7d2fe 40%, #93c5fd 80%);
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+    }
+    .hero p{margin:0; color:var(--muted)}
+
+    /* ===== Controls ===== */
+    .controls{
+      max-width:1100px; margin:18px auto 24px; padding:0 20px;
+      display:grid; grid-template-columns: 1fr auto; gap:12px;
+    }
+    .search{
+      width:100%; background:rgba(255,255,255,.06); color:var(--text);
+      border:1px solid rgba(255,255,255,.08);
+      padding:12px 14px; border-radius:14px; outline:none;
+      transition:.2s border-color, .2s box-shadow, .2s background;
+    }
+    .search::placeholder{color:var(--muted)}
+    .search:focus{
+      border-color: var(--primary);
+      box-shadow: 0 0 0 6px var(--ring);
+      background:rgba(255,255,255,.09);
+    }
+    .refresh{border-radius:12px; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--text);
+      padding:12px 14px; cursor:pointer}
+    .refresh:hover{border-color:var(--primary); box-shadow:0 0 0 6px var(--ring)}
+
+    /* ===== Grid & Cards ===== */
+    .grid{
+      max-width:1100px; margin:0 auto 60px; padding:0 20px;
+      display:grid; gap:18px;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      max-width: 1100px;
-      margin: 0 auto;
     }
-
-    .card {
-      background:#fff;
-      border-radius:12px;
-      box-shadow:0 4px 12px rgba(0,0,0,0.08);
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
       overflow:hidden;
-      display:flex;
-      flex-direction:column;
+      box-shadow: var(--shadow);
+      display:flex; flex-direction:column;
+      transform: translateY(0); transition: transform .25s ease, border-color .25s ease;
     }
+    .card:hover{ transform: translateY(-4px); border-color: rgba(99,102,241,.35); }
 
-    .slider {
-      position: relative;
-      width: 100%;
-      height: 220px;
-      background: #eee;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      overflow:hidden;
-    }
-    .slider img {
-      max-width:100%;
-      max-height:100%;
-      object-fit:contain;
-    }
-    .slider button {
-      position:absolute;
-      top:50%;
-      transform:translateY(-50%);
-      background: rgba(0,0,0,0.5);
-      border:0;
-      color:#fff;
-      width:36px; height:36px;
-      border-radius:50%;
-      cursor:pointer;
-      font-size:18px;
-      line-height:36px;
-      text-align:center;
-    }
-    .slider .prev { left:8px; }
-    .slider .next { right:8px; }
-
-    .content { padding:16px; }
-    .title { font-size:18px; font-weight:700; margin:0 0 8px; }
-    .text { margin:0; color:#333; white-space:pre-wrap; }
-    .dots {
-      position:absolute; bottom:8px; left:0; right:0;
-      display:flex; gap:6px; justify-content:center;
-    }
-    .dot {
-      width:8px; height:8px; border-radius:50%;
-      background:#ccc;
-    }
-    .dot.active { background:#333; }
-    .no-image {
+    /* ===== Slider ===== */
+    .slider{
+      position:relative; width:100%; aspect-ratio: 16/9; background:#0b1220; overflow:hidden;
       display:flex; align-items:center; justify-content:center;
-      color:#666; font-size:14px;
-      width:100%; height:220px; background:#f0f0f0;
     }
+    .slide-img{
+      max-width:100%; max-height:100%; object-fit:cover; width:100%; height:100%;
+      opacity:0; transform: scale(1.02); transition: opacity .35s ease, transform .6s ease;
+    }
+    .slide-img.show{opacity:1; transform: scale(1)}
+    .slider .nav{
+      position:absolute; inset:auto 0 10px 0; display:flex; justify-content:space-between; padding:0 10px;
+    }
+    .ctrl{
+      background: rgba(0,0,0,.55);
+      border:0; color:#fff; width:38px; height:38px; border-radius:12px; cursor:pointer;
+      display:grid; place-items:center; backdrop-filter: blur(4px);
+    }
+    .dots{
+      position:absolute; left:0; right:0; bottom:10px; display:flex; gap:6px; justify-content:center;
+    }
+    .dot{
+      width:7px; height:7px; border-radius:999px; background:rgba(255,255,255,.45);
+      transition:.2s transform,.2s background;
+    }
+    .dot.active{ background:#fff; transform:scale(1.15) }
+    .no-image{
+      display:flex; align-items:center; justify-content:center; color:var(--muted);
+      width:100%; aspect-ratio:16/9; background:linear-gradient(135deg,#0f172a,#0b1220);
+    }
+
+    /* ===== Content ===== */
+    .content{ padding:16px 16px 18px }
+    .title{ margin:0 0 8px; font-size:18px; font-weight:800; letter-spacing:.2px }
+    .text{
+      margin:0; color:var(--muted);
+      display:-webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow:hidden;
+    }
+    .readmore{
+      margin-top:10px; display:inline-block; color:var(--primary); cursor:pointer; font-weight:600; text-decoration:none;
+    }
+
+    /* ===== Empty state ===== */
+    .empty{
+      max-width:800px; margin:60px auto; text-align:center; color:var(--muted)
+    }
+
+    /* Small helper fade-in */
+    .fade-in{animation:fade .4s ease both}
+    @keyframes fade{from{opacity:0; transform:translateY(6px)}}
   </style>
 </head>
 <body>
-  <h1>Beiträge</h1>
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true"></div>
+        Neuigkeiten
+      </div>
+      <a class="btn" href="/posts" onclick="reloadPosts(event)" title="Seite aktualisieren">Aktualisieren</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Das Neueste auf einen Blick</h1>
+    <p>Aktuelle Beiträge mit Bildern. Nutze die Suche, um schnell etwas zu finden.</p>
+  </section>
+
+  <div class="controls">
+    <input id="q" class="search" type="search" placeholder="Suchen nach Titel oder Text …" aria-label="Beiträge durchsuchen">
+    <button class="refresh" onclick="loadPosts()">Neu laden</button>
+  </div>
+
   <div id="list" class="grid"></div>
+  <div id="empty" class="empty" style="display:none">Noch keine Beiträge vorhanden.</div>
 
   <script>
+    let ALL_POSTS = [];
+
     async function loadPosts() {
-      const res = await fetch('/api/posts', { cache: 'no-store' });
-      const posts = await res.json();
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      document.getElementById('empty').style.display = 'none';
+
+      try{
+        const res = await fetch('/api/posts', { cache: 'no-store' });
+        const posts = await res.json();
+        ALL_POSTS = posts || [];
+        renderFiltered();
+      }catch(e){
+        console.error(e);
+        document.getElementById('empty').textContent = 'Fehler beim Laden der Beiträge.';
+        document.getElementById('empty').style.display = '';
+      }
+    }
+
+    function renderFiltered(){
+      const q = (document.getElementById('q').value || '').toLowerCase();
       const list = document.getElementById('list');
       list.innerHTML = '';
 
-      posts.forEach(post => list.appendChild(renderCard(post)));
-    }
+      const filtered = ALL_POSTS.filter(p =>
+        (p.title||'').toLowerCase().includes(q) ||
+        (p.content||'').toLowerCase().includes(q)
+      );
 
-    function renderCard(post) {
-      const card = document.createElement('div');
-      card.className = 'card';
-
-      // Slider / Bildbereich
-      if (post.images && post.images.length > 0) {
-        card.appendChild(createSlider(post.images));
-      } else {
-        const ph = document.createElement('div');
-        ph.className = 'no-image';
-        ph.textContent = 'Kein Bild vorhanden';
-        card.appendChild(ph);
+      if(filtered.length === 0){
+        document.getElementById('empty').style.display = '';
+        return;
       }
+      document.getElementById('empty').style.display = 'none';
 
-      // Textbereich
-      const content = document.createElement('div');
-      content.className = 'content';
-
-      const title = document.createElement('h3');
-      title.className = 'title';
-      title.textContent = post.title || '(Ohne Titel)';
-
-      const text = document.createElement('p');
-      text.className = 'text';
-      text.textContent = post.content || '';
-
-      content.appendChild(title);
-      content.appendChild(text);
-      card.appendChild(content);
-
-      return card;
+      filtered.forEach(p => list.appendChild(renderCard(p)));
     }
 
-    function createSlider(images) {
+    function renderCard(post){
+  const link = document.createElement('a');
+  link.href = '/post/' + encodeURIComponent(post.id);
+  link.style.textDecoration = 'none';
+  link.style.color = 'inherit';
+
+  const card = document.createElement('article');
+  card.className = 'card fade-in';
+
+  // Bild/Slider
+  if (post.images && post.images.length > 0) {
+    card.appendChild(createSlider(post.images));
+  } else {
+    const ph = document.createElement('div');
+    ph.className = 'no-image';
+    ph.textContent = 'Kein Bild vorhanden';
+    card.appendChild(ph);
+  }
+
+  // Textbereich
+  const content = document.createElement('div');
+  content.className = 'content';
+
+  const title = document.createElement('h3');
+  title.className = 'title';
+  title.textContent = post.title || '(Ohne Titel)';
+
+  const text = document.createElement('p');
+  text.className = 'text';
+  text.textContent = post.content || '';
+
+  content.appendChild(title);
+  content.appendChild(text);
+  card.appendChild(content);
+
+  link.appendChild(card);
+  return link;
+}
+
+
+
+
+
+    // Verbessert: Autoplay, Pause bei Hover, Touch-Swipe
+    function createSlider(images){
       const wrap = document.createElement('div');
       wrap.className = 'slider';
 
-      let idx = 0;
+      let idx = 0, timer = null;
+
       const img = document.createElement('img');
       img.alt = 'Beitragsbild';
+      img.className = 'slide-img show';
       img.src = images[idx];
 
-      wrap.appendChild(img);
+      // Buttons
+      const nav = document.createElement('div'); nav.className = 'nav';
+      const prev = document.createElement('button'); prev.className = 'ctrl'; prev.setAttribute('aria-label','Vorheriges Bild'); prev.textContent = '‹';
+      const next = document.createElement('button'); next.className = 'ctrl'; next.setAttribute('aria-label','Nächstes Bild'); next.textContent = '›';
+      nav.appendChild(prev); nav.appendChild(next);
 
       // Dots
-      const dotsWrap = document.createElement('div');
-      dotsWrap.className = 'dots';
+      const dotsWrap = document.createElement('div'); dotsWrap.className = 'dots';
       const dots = images.map((_, i) => {
         const d = document.createElement('div');
-        d.className = 'dot' + (i === 0 ? ' active' : '');
+        d.className = 'dot' + (i===0 ? ' active' : '');
         dotsWrap.appendChild(d);
         return d;
       });
-      wrap.appendChild(dotsWrap);
 
-      function update(n) {
+      function show(n){
         idx = (n + images.length) % images.length;
-        img.src = images[idx];
-        dots.forEach((d, i) => d.className = 'dot' + (i === idx ? ' active' : ''));
+        img.classList.remove('show'); // trigger transition
+        // small delay to allow transition restart
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          img.src = images[idx];
+          img.classList.add('show');
+        }));
+        dots.forEach((d,i)=>d.className = 'dot' + (i===idx ? ' active' : ''));
       }
 
-      if (images.length > 1) {
-        const prev = document.createElement('button');
-        prev.className = 'prev';
-        prev.textContent = '‹';
-        prev.addEventListener('click', () => update(idx - 1));
-
-        const next = document.createElement('button');
-        next.className = 'next';
-        next.textContent = '›';
-        next.addEventListener('click', () => update(idx + 1));
-
-        wrap.appendChild(prev);
-        wrap.appendChild(next);
+      function start(){
+        if(images.length <= 1) return;
+        stop();
+        timer = setInterval(()=>show(idx+1), 5000);
       }
+      function stop(){ if(timer) { clearInterval(timer); timer = null; } }
 
+      prev.addEventListener('click', ()=>{ show(idx-1); start(); });
+      next.addEventListener('click', ()=>{ show(idx+1); start(); });
+
+      // Hover pausiert
+      wrap.addEventListener('mouseenter', stop);
+      wrap.addEventListener('mouseleave', start);
+
+      // Touch-Swipe
+      let x0 = null;
+      wrap.addEventListener('touchstart', e => x0 = e.touches[0].clientX, {passive:true});
+      wrap.addEventListener('touchend', e => {
+        if(x0==null) return;
+        const dx = e.changedTouches[0].clientX - x0;
+        if(Math.abs(dx) > 40){ dx>0 ? show(idx-1) : show(idx+1); start(); }
+        x0 = null;
+      }, {passive:true});
+
+      wrap.appendChild(img);
+      if(images.length>1){
+        wrap.appendChild(nav);
+        wrap.appendChild(dotsWrap);
+        start();
+      }
       return wrap;
     }
 
-    loadPosts();
+    function reloadPosts(e){ if(e) e.preventDefault(); loadPosts(); }
+
+    // Suche live
+    document.addEventListener('DOMContentLoaded', ()=>{
+      document.getElementById('q').addEventListener('input', renderFiltered);
+      loadPosts();
+    });
   </script>
 </body>
 </html>

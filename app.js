@@ -125,6 +125,23 @@ function savePostToExcel({ title, content, images, createdAt }) {
     return posts;
   }
 
+  function readPostById(id) {
+    if (!fs.existsSync(EXCEL_FILE)) return null;
+    const wb = xlsx.readFile(EXCEL_FILE);
+  
+    if (!wb.SheetNames.includes(id)) return null;
+    const ws = wb.Sheets[id];
+    const rows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true }) || [];
+  
+    const title = rows?.[0]?.[1] || '';
+    const content = rows?.[1]?.[1] || '';
+    const imagesStr = rows?.[2]?.[1] || '';
+    const images = imagesStr.split(',').map(s => s.trim()).filter(Boolean);
+  
+    return { id, title, content, images };
+  }
+  
+
 
 
 // ---------- Routen ----------
@@ -184,6 +201,28 @@ app.post('/admin/create', requireAuth, upload.array('images', 5), (req, res) => 
     savePostToExcel({ title, content, images, createdAt });
     res.redirect('/admin/create?saved=1');
   });
+  
+// Post einzeln anschauen
+  app.get('/api/posts/:id', (req, res) => {
+    try {
+      const post = readPostById(req.params.id);
+      if (!post) return res.status(404).json({ error: 'Beitrag nicht gefunden.' });
+      res.json(post);
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: 'Konnte Beitrag nicht laden.' });
+    }
+  });
+
+
+  // schicke die HTML-Datei für beide Varianten:
+app.get('/post', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'post.html'));
+});
+app.get('/post/:id', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'post.html'));
+});
+
   
 
 app.listen(PORT, () => console.log(`Server läuft auf http://localhost:${PORT}`));
