@@ -7,24 +7,15 @@
   <style>
     /* ===== Design-Variablen ===== */
     :root{
-      --bg: #0f1420;
-      --bg-soft: #111827;
-      --card: #0b1220;
-      --text: #e5e7eb;
-      --muted: #9ca3af;
-      --primary: #3b82f6;
-      --ring: rgba(59,130,246,.35);
-      --shadow: 0 10px 30px rgba(0,0,0,.35);
-      --radius: 16px;
+      --bg: #0f1420; --bg-soft:#111827; --card:#0b1220;
+      --text:#e5e7eb; --muted:#9ca3af; --primary:#3b82f6;
+      --ring: rgba(59,130,246,.35); --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:16px;
     }
     @media (prefers-color-scheme: light){
       :root{
-        --bg: #f7f7fb;
-        --bg-soft: #eef2ff;
-        --card: #ffffff;
-        --text: #111827;
-        --muted: #6b7280;
-        --shadow: 0 10px 30px rgba(20,20,20,.1);
+        --bg:#f7f7fb; --bg-soft:#eef2ff; --card:#fff;
+        --text:#111827; --muted:#6b7280; --shadow:0 10px 30px rgba(20,20,20,.1);
       }
     }
 
@@ -33,7 +24,7 @@
     html,body{height:100%}
     body{
       margin:0;
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
       background: radial-gradient(1200px 500px at 80% -50%, rgba(59,130,246,.25), transparent 60%),
                   radial-gradient(1000px 500px at 0% -40%, rgba(99,102,241,.25), transparent 60%),
                   var(--bg);
@@ -53,9 +44,7 @@
       max-width:1100px; margin:0 auto; padding:16px 20px;
       display:flex; align-items:center; gap:14px; justify-content:space-between;
     }
-    .brand{
-      display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.2px;
-    }
+    .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.2px;}
     .brand-badge{
       width:34px; height:34px; border-radius:10px;
       background: linear-gradient(135deg, #60a5fa, #a78bfa);
@@ -67,17 +56,88 @@
       padding:10px 14px; border-radius:12px; color:white; text-decoration:none; font-weight:600;
       box-shadow: 0 10px 20px rgba(59,130,246,.35);
     }
-
-    .hero{
-      max-width:1100px; margin:16px auto 8px; padding:18px 20px 10px;
-    }
+    .hero{ max-width:1100px; margin:16px auto 8px; padding:18px 20px 10px; }
     .hero h1{
-      margin:0 0 6px; font-size:clamp(28px, 4vw, 42px); line-height:1.1;
-      letter-spacing:.3px;
+      margin:0 0 6px; font-size:clamp(28px, 4vw, 42px); line-height:1.1; letter-spacing:.3px;
       background: linear-gradient(90deg,#fff, #c7d2fe 40%, #93c5fd 80%);
       -webkit-background-clip:text; background-clip:text; color:transparent;
     }
-    .hero p{margin:0; color:var(--muted)}
+    .hero p{ margin:0; color:var(--muted); }
+
+    /* ===== Headline Slider ===== */
+    .headline{ max-width:1100px; margin:8px auto 18px; padding:0 20px; }
+    .top-slider{
+      position:relative; border-radius:var(--radius); overflow:hidden;
+      border:1px solid rgba(255,255,255,.08); box-shadow:var(--shadow);
+      background:#0b1220; aspect-ratio:16/7; /* breit wie News-Portale */
+    }
+    .top-slide{
+  position:absolute;
+  inset:0;
+  opacity:0;
+  transition: opacity .6s ease;
+  pointer-events: none;   /* << unsichtbare Slides NICHT klickbar */
+  z-index: 0;
+}
+.top-slide.active{
+  opacity:1;
+  pointer-events: auto;   /* << nur aktiver Slide klickbar */
+  z-index: 2;             /* << liegt über den anderen */
+}
+/* vorher: object-fit: cover */
+.top-slide img{
+  width:100%;
+  height:100%;
+  object-fit: contain;   /* <- zeigt das ganze Bild */
+  background:#0b1220;    /* Letterbox-Hintergrund */
+  display:block;
+  filter:saturate(110%);
+}
+
+.slide-img{
+  width:100%;
+  height:100%;
+  object-fit: contain;   /* <- zeigt das ganze Bild */
+  background:#0b1220;    /* Letterbox-Hintergrund */
+  opacity:0;
+  transform:scale(1.02);
+  transition:opacity .35s ease, transform .6s ease;
+}
+
+    .top-overlay{
+      position:absolute; inset:0;
+      background:
+        linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(0,0,0,.55) 78%, rgba(0,0,0,.75) 100%);
+    }
+    .top-caption{
+      position:absolute; left:24px; right:24px; bottom:20px; color:#fff;
+      text-shadow:0 8px 24px rgba(0,0,0,.55);
+    }
+    .top-title{
+      margin:0; font-weight:900; line-height:1.08;
+      font-size:clamp(22px, 3.3vw, 40px);
+    }
+    .top-ctrl{
+      position:absolute; top:50%; transform:translateY(-50%);
+      background:rgba(0,0,0,.5); color:#fff; border:0; width:44px; height:44px; border-radius:14px; cursor:pointer;
+    }
+
+    /* damit Pfeile & Pager immer bedienbar bleiben */
+.top-ctrl, .top-pager{
+  z-index: 3;
+}
+    .top-prev{ left:12px; } .top-next{ right:12px; }
+    .top-pager{
+      position:absolute; left:0; right:0; bottom:10px; display:flex; gap:8px; justify-content:center;
+      padding:0 10px;
+    }
+    .top-page{
+      min-width:28px; height:28px; padding:0 8px; border-radius:9px;
+      border:1px solid rgba(255,255,255,.22); background:rgba(0,0,0,.45);
+      color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700;
+      cursor:pointer; opacity:.9;
+    }
+    .top-page.active{ background:#fff; color:#000; }
 
     /* ===== Controls ===== */
     .controls{
@@ -91,11 +151,7 @@
       transition:.2s border-color, .2s box-shadow, .2s background;
     }
     .search::placeholder{color:var(--muted)}
-    .search:focus{
-      border-color: var(--primary);
-      box-shadow: 0 0 0 6px var(--ring);
-      background:rgba(255,255,255,.09);
-    }
+    .search:focus{ border-color:var(--primary); box-shadow:0 0 0 6px var(--ring); background:rgba(255,255,255,.09); }
     .refresh{border-radius:12px; border:1px solid rgba(255,255,255,.1); background:transparent; color:var(--text);
       padding:12px 14px; cursor:pointer}
     .refresh:hover{border-color:var(--primary); box-shadow:0 0 0 6px var(--ring)}
@@ -103,70 +159,30 @@
     /* ===== Grid & Cards ===== */
     .grid{
       max-width:1100px; margin:0 auto 60px; padding:0 20px;
-      display:grid; gap:18px;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      display:grid; gap:18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     }
     .card{
       background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
-      border:1px solid rgba(255,255,255,.08);
-      border-radius: var(--radius);
-      overflow:hidden;
-      box-shadow: var(--shadow);
-      display:flex; flex-direction:column;
+      border:1px solid rgba(255,255,255,.08); border-radius: var(--radius);
+      overflow:hidden; box-shadow: var(--shadow); display:flex; flex-direction:column;
       transform: translateY(0); transition: transform .25s ease, border-color .25s ease;
     }
     .card:hover{ transform: translateY(-4px); border-color: rgba(99,102,241,.35); }
 
-    /* ===== Slider ===== */
-    .slider{
-      position:relative; width:100%; aspect-ratio: 16/9; background:#0b1220; overflow:hidden;
-      display:flex; align-items:center; justify-content:center;
-    }
-    .slide-img{
-      max-width:100%; max-height:100%; object-fit:cover; width:100%; height:100%;
-      opacity:0; transform: scale(1.02); transition: opacity .35s ease, transform .6s ease;
-    }
-    .slide-img.show{opacity:1; transform: scale(1)}
-    .slider .nav{
-      position:absolute; inset:auto 0 10px 0; display:flex; justify-content:space-between; padding:0 10px;
-    }
-    .ctrl{
-      background: rgba(0,0,0,.55);
-      border:0; color:#fff; width:38px; height:38px; border-radius:12px; cursor:pointer;
-      display:grid; place-items:center; backdrop-filter: blur(4px);
-    }
-    .dots{
-      position:absolute; left:0; right:0; bottom:10px; display:flex; gap:6px; justify-content:center;
-    }
-    .dot{
-      width:7px; height:7px; border-radius:999px; background:rgba(255,255,255,.45);
-      transition:.2s transform,.2s background;
-    }
+    .slider{ position:relative; width:100%; aspect-ratio:16/9; background:#0b1220; overflow:hidden; display:flex; align-items:center; justify-content:center }
+    .slide-img.show{ opacity:1; transform:scale(1) }
+    .dots{ position:absolute; left:0; right:0; bottom:10px; display:flex; gap:6px; justify-content:center }
+    .dot{ width:7px; height:7px; border-radius:999px; background:rgba(255,255,255,.45) }
     .dot.active{ background:#fff; transform:scale(1.15) }
-    .no-image{
-      display:flex; align-items:center; justify-content:center; color:var(--muted);
-      width:100%; aspect-ratio:16/9; background:linear-gradient(135deg,#0f172a,#0b1220);
-    }
+    .no-image{ display:flex; align-items:center; justify-content:center; color:var(--muted); width:100%; aspect-ratio:16/9; background:linear-gradient(135deg,#0f172a,#0b1220) }
 
-    /* ===== Content ===== */
     .content{ padding:16px 16px 18px }
     .title{ margin:0 0 8px; font-size:18px; font-weight:800; letter-spacing:.2px }
-    .text{
-      margin:0; color:var(--muted);
-      display:-webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow:hidden;
-    }
-    .readmore{
-      margin-top:10px; display:inline-block; color:var(--primary); cursor:pointer; font-weight:600; text-decoration:none;
-    }
+    .text{ margin:0; color:var(--muted); display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden }
 
-    /* ===== Empty state ===== */
-    .empty{
-      max-width:800px; margin:60px auto; text-align:center; color:var(--muted)
-    }
-
-    /* Small helper fade-in */
-    .fade-in{animation:fade .4s ease both}
-    @keyframes fade{from{opacity:0; transform:translateY(6px)}}
+    .readmore{ margin-top:10px; display:inline-block; color:var(--primary); cursor:pointer; font-weight:600; text-decoration:none }
+    .empty{ max-width:800px; margin:60px auto; text-align:center; color:var(--muted) }
+    .fade-in{ animation:fade .4s ease both } @keyframes fade{ from{opacity:0; transform:translateY(6px)} }
   </style>
 </head>
 <body>
@@ -176,13 +192,20 @@
         <div class="brand-badge" aria-hidden="true"></div>
         Neuigkeiten
       </div>
-      <a class="btn" href="/posts" onclick="reloadPosts(event)" title="Seite aktualisieren">Aktualisieren</a>
+      <a class="btn" href="/posts" onclick="reloadPosts(event)">Aktualisieren</a>
     </div>
   </header>
 
   <section class="hero">
     <h1>Das Neueste auf einen Blick</h1>
     <p>Aktuelle Beiträge mit Bildern. Nutze die Suche, um schnell etwas zu finden.</p>
+  </section>
+
+  <!-- ===== Headline Slider (neu) ===== -->
+  <section class="headline">
+    <div id="top-slider" class="top-slider" aria-label="Aktuelle Schlagzeilen">
+      <!-- Slides werden per JS eingefügt -->
+    </div>
   </section>
 
   <div class="controls">
@@ -195,6 +218,7 @@
 
   <script>
     let ALL_POSTS = [];
+    const HEADLINE_COUNT = 8; // wie viele Beiträge im Top-Slider
 
     async function loadPosts() {
       const list = document.getElementById('list');
@@ -205,6 +229,8 @@
         const res = await fetch('/api/posts', { cache: 'no-store' });
         const posts = await res.json();
         ALL_POSTS = posts || [];
+
+        renderTopSlider(ALL_POSTS);   // << NEU
         renderFiltered();
       }catch(e){
         console.error(e);
@@ -213,6 +239,85 @@
       }
     }
 
+    /* ======= Headline Slider ======= */
+    function renderTopSlider(posts){
+      const el = document.getElementById('top-slider');
+      el.innerHTML = '';
+
+      // nimm die neuesten Beiträge, bevorzuge solche mit Bild
+      const withImg = posts.filter(p => (p.images||[]).length>0);
+      const rest   = posts.filter(p => (p.images||[]).length===0);
+      const items  = [...withImg, ...rest].slice(0, HEADLINE_COUNT);
+
+      if(items.length === 0){
+        // Fallback
+        const ph = document.createElement('div');
+        ph.className = 'top-slide active';
+        ph.innerHTML = `
+          <div class="top-overlay"></div>
+          <div class="top-caption"><h2 class="top-title">Noch keine Beiträge vorhanden</h2></div>`;
+        el.appendChild(ph);
+        return;
+      }
+
+      // Slides + Pager + Controls
+      const slides = items.map((p, i) => {
+        const s = document.createElement('a');
+        s.href = '/post/' + encodeURIComponent(p.id);
+        s.className = 'top-slide' + (i===0 ? ' active' : '');
+        s.setAttribute('aria-label', p.title || `Beitrag ${i+1}`);
+
+        const hasImg = (p.images||[])[0];
+        s.innerHTML = `
+          ${hasImg ? `<img src="${hasImg}" alt="">` : ''}
+          <div class="top-overlay"></div>
+          <div class="top-caption">
+            <h2 class="top-title">${p.title || '(Ohne Titel)'}</h2>
+          </div>
+        `;
+        el.appendChild(s);
+        return s;
+      });
+
+      const prev = document.createElement('button'); prev.className = 'top-ctrl top-prev'; prev.textContent = '‹';
+      const next = document.createElement('button'); next.className = 'top-ctrl top-next'; next.textContent = '›';
+      el.appendChild(prev); el.appendChild(next);
+
+      const pager = document.createElement('div'); pager.className = 'top-pager';
+      const pages = items.map((_, i) => {
+        const b = document.createElement('button');
+        b.className = 'top-page' + (i===0 ? ' active' : '');
+        b.textContent = (i+1);
+        pager.appendChild(b);
+        return b;
+      });
+      el.appendChild(pager);
+
+      let idx = 0, timer = null;
+
+      function show(n){
+        const old = idx;
+        idx = (n + slides.length) % slides.length;
+        slides[old].classList.remove('active');
+        slides[idx].classList.add('active');
+        pages.forEach((p,i)=>p.classList.toggle('active', i===idx));
+      }
+      function start(){ stop(); if(slides.length>1) timer = setInterval(()=>show(idx+1), 6000); }
+      function stop(){ if(timer){ clearInterval(timer); timer = null; } }
+
+      prev.addEventListener('click', ()=>{ show(idx-1); start(); });
+      next.addEventListener('click', ()=>{ show(idx+1); start(); });
+      pages.forEach((b,i)=> b.addEventListener('click', ()=>{ show(i); start(); }));
+
+      // Pause bei Hover & wenn Tab nicht sichtbar
+      el.addEventListener('mouseenter', stop);
+      el.addEventListener('mouseleave', start);
+      document.addEventListener('visibilitychange', ()=> document.hidden ? stop() : start());
+
+      start();
+    }
+
+    /* ======= Grid Rendering & Suche ======= */
     function renderFiltered(){
       const q = (document.getElementById('q').value || '').toLowerCase();
       const list = document.getElementById('list');
@@ -228,54 +333,58 @@
         return;
       }
       document.getElementById('empty').style.display = 'none';
-
       filtered.forEach(p => list.appendChild(renderCard(p)));
     }
 
     function renderCard(post){
-  const link = document.createElement('a');
-  link.href = '/post/' + encodeURIComponent(post.id);
-  link.style.textDecoration = 'none';
-  link.style.color = 'inherit';
+      const link = document.createElement('a');
+      link.href = '/post/' + encodeURIComponent(post.id);
+      link.style.textDecoration = 'none';
+      link.style.color = 'inherit';
 
-  const card = document.createElement('article');
-  card.className = 'card fade-in';
+      const card = document.createElement('article');
+      card.className = 'card fade-in';
 
-  // Bild/Slider
-  if (post.images && post.images.length > 0) {
-    card.appendChild(createSlider(post.images));
-  } else {
-    const ph = document.createElement('div');
-    ph.className = 'no-image';
-    ph.textContent = 'Kein Bild vorhanden';
-    card.appendChild(ph);
-  }
+      if (post.images && post.images.length > 0) {
+        card.appendChild(createSlider(post.images));
+      } else {
+        const ph = document.createElement('div');
+        ph.className = 'no-image';
+        ph.textContent = 'Kein Bild vorhanden';
+        card.appendChild(ph);
+      }
 
-  // Textbereich
-  const content = document.createElement('div');
-  content.className = 'content';
+      const content = document.createElement('div');
+      content.className = 'content';
 
-  const title = document.createElement('h3');
-  title.className = 'title';
-  title.textContent = post.title || '(Ohne Titel)';
+      const title = document.createElement('h3');
+      title.className = 'title';
+      title.textContent = post.title || '(Ohne Titel)';
 
-  const text = document.createElement('p');
-  text.className = 'text';
-  text.textContent = post.content || '';
+      const text = document.createElement('p');
+      text.className = 'text';
+      text.textContent = post.content || '';
 
-  content.appendChild(title);
-  content.appendChild(text);
-  card.appendChild(content);
+      const more = document.createElement('a');
+      more.href = '#'; more.className = 'readmore';
+      more.textContent = 'Weiterlesen';
+      more.addEventListener('click', (e)=>{
+        e.preventDefault();
+        const expanded = text.style.webkitLineClamp === 'unset';
+        text.style.webkitLineClamp = expanded ? '5' : 'unset';
+        more.textContent = expanded ? 'Weiterlesen' : 'Weniger anzeigen';
+      });
 
-  link.appendChild(card);
-  return link;
-}
+      content.appendChild(title);
+      content.appendChild(text);
+      content.appendChild(more);
+      card.appendChild(content);
 
+      link.appendChild(card);
+      return link;
+    }
 
-
-
-
-    // Verbessert: Autoplay, Pause bei Hover, Touch-Swipe
+    // Bild-Slider in Karte (wie vorher)
     function createSlider(images){
       const wrap = document.createElement('div');
       wrap.className = 'slider';
@@ -287,13 +396,6 @@
       img.className = 'slide-img show';
       img.src = images[idx];
 
-      // Buttons
-      const nav = document.createElement('div'); nav.className = 'nav';
-      const prev = document.createElement('button'); prev.className = 'ctrl'; prev.setAttribute('aria-label','Vorheriges Bild'); prev.textContent = '‹';
-      const next = document.createElement('button'); next.className = 'ctrl'; next.setAttribute('aria-label','Nächstes Bild'); next.textContent = '›';
-      nav.appendChild(prev); nav.appendChild(next);
-
-      // Dots
       const dotsWrap = document.createElement('div'); dotsWrap.className = 'dots';
       const dots = images.map((_, i) => {
         const d = document.createElement('div');
@@ -304,42 +406,21 @@
 
       function show(n){
         idx = (n + images.length) % images.length;
-        img.classList.remove('show'); // trigger transition
-        // small delay to allow transition restart
+        img.classList.remove('show');
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
           img.src = images[idx];
           img.classList.add('show');
         }));
         dots.forEach((d,i)=>d.className = 'dot' + (i===idx ? ' active' : ''));
       }
+      function start(){ if(images.length>1){ stop(); timer = setInterval(()=>show(idx+1), 5000); } }
+      function stop(){ if(timer){ clearInterval(timer); timer = null; } }
 
-      function start(){
-        if(images.length <= 1) return;
-        stop();
-        timer = setInterval(()=>show(idx+1), 5000);
-      }
-      function stop(){ if(timer) { clearInterval(timer); timer = null; } }
-
-      prev.addEventListener('click', ()=>{ show(idx-1); start(); });
-      next.addEventListener('click', ()=>{ show(idx+1); start(); });
-
-      // Hover pausiert
       wrap.addEventListener('mouseenter', stop);
       wrap.addEventListener('mouseleave', start);
 
-      // Touch-Swipe
-      let x0 = null;
-      wrap.addEventListener('touchstart', e => x0 = e.touches[0].clientX, {passive:true});
-      wrap.addEventListener('touchend', e => {
-        if(x0==null) return;
-        const dx = e.changedTouches[0].clientX - x0;
-        if(Math.abs(dx) > 40){ dx>0 ? show(idx-1) : show(idx+1); start(); }
-        x0 = null;
-      }, {passive:true});
-
       wrap.appendChild(img);
       if(images.length>1){
-        wrap.appendChild(nav);
         wrap.appendChild(dotsWrap);
         start();
       }
