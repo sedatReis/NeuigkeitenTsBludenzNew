@@ -3,38 +3,181 @@
 <head>
   <meta charset="utf-8" />
   <title>Neuen Beitrag erstellen</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
   <style>
-    body { font-family: Arial, sans-serif; background:#f7f7fb; padding:20px; }
-    .container { max-width:600px; margin:auto; background:#fff; padding:24px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1); }
-    label { display:block; margin-top:12px; }
-    input, textarea { width:100%; padding:10px; margin-top:4px; }
-    button { margin-top:16px; padding:10px; background:#007BFF; color:#fff; border:0; border-radius:8px; cursor:pointer; }
-    .msg { color:green; margin-top:10px; }
+    :root{ --primary:#027bff; --bg:#f7f7fb; --text:#0f172a; --muted:#6b7280; }
+    *{ box-sizing:border-box }
+    body{ margin:0; font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Arial; background:var(--bg); color:var(--text); }
+    .container{
+      max-width:760px; margin:48px auto; background:#fff; padding:28px; border-radius:16px;
+      box-shadow:0 18px 40px rgba(2,22,61,.08);
+    }
+    h1{ margin:0 0 8px; font-size:32px; }
+    .sub{ margin:0 0 18px; color:var(--muted) }
+
+    /* Felder */
+    .field{ margin-top:16px }
+    label{ display:block; font-weight:700; margin-bottom:8px }
+    input[type="text"], textarea{
+      width:100%; padding:12px 14px; border:1.5px solid #d0d5dd; border-radius:12px; background:#fff;
+      transition:border-color .15s ease, box-shadow .15s ease;
+    }
+    input[type="text"]:focus, textarea:focus{
+      outline:none; border-color:var(--primary); box-shadow:0 0 0 4px rgba(2,123,255,.18);
+    }
+    textarea{ resize:vertical; min-height:140px }
+
+    /* File input / Preview */
+    .hint{ margin-top:6px; color:var(--muted); font-size:13px }
+    .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+    .chip{
+      display:flex; align-items:center; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;
+      background:#f9fafb; font-size:13px;
+    }
+    .chip img{ width:40px; height:40px; object-fit:cover; border-radius:6px; background:#0b1220 }
+
+    /* Buttons + Alerts */
+    .actions{ margin-top:22px; display:flex; gap:12px; align-items:center }
+    button{
+      height:48px; padding:0 16px; border:0; border-radius:12px; cursor:pointer; font-weight:800; letter-spacing:.2px;
+      background:var(--primary); color:#fff; box-shadow:0 12px 28px rgba(2,123,255,.35); min-width:180px;
+      transition:transform .06s ease, filter .15s ease;
+    }
+    button:hover{ filter:brightness(1.03) }
+    button:active{ transform:translateY(1px) }
+    button:disabled{ opacity:.7; cursor:wait }
+
+    .link{ color:var(--primary); text-decoration:none }
+    .link:hover{ text-decoration:underline }
+
+    .alert{
+      margin-top:14px; padding:12px 14px; border-radius:12px; font-weight:600; border:1px solid;
+    }
+    .alert.success{ color:#065f46; background:#ecfdf5; border-color:#a7f3d0 }
+    .alert.error  { color:#991b1b; background:#fee2e2; border-color:#fecaca }
+    /* Fallback, falls hidden gesetzt ist */
+    .alert[hidden]{ display:none !important; }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>Neuen Beitrag erstellen</h1>
-    <form method="post" action="/admin/create" enctype="multipart/form-data">
-      <label for="title">Titel</label>
-      <input id="title" name="title" required />
+    <p class="sub">Titel, Text und bis zu <strong>7 Bilder</strong>.</p>
 
-      <label for="content">Inhalt</label>
-      <textarea id="content" name="content" rows="5" required></textarea>
+    <form id="postForm" method="post" action="/admin/create" enctype="multipart/form-data" novalidate>
+      <div class="field">
+        <label for="title">Titel</label>
+        <input id="title" name="title" type="text" required />
+      </div>
 
-      <label for="images">Bilder (max. 5)</label>
-      <input type="file" id="images" name="images" multiple accept="image/*" />
+      <div class="field">
+        <label for="content">Inhalt</label>
+        <textarea id="content" name="content" required></textarea>
+      </div>
 
-      <button type="submit">Beitrag speichern</button>
+      <div class="field">
+        <label for="images">Bilder (max. 7)</label>
+        <input id="images" type="file" name="images" accept="image/*" multiple />
+        <div class="hint"><span id="count">0</span>/7 ausgewählt</div>
+        <div id="preview" class="chips"></div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="submitBtn">Beitrag speichern</button>
+        <a class="link" href="/logout">Logout</a>
+      </div>
+
+      <!-- Rückmeldungen (standardmäßig versteckt) -->
+      <div id="msgOk"  class="alert success" hidden>✔ Beitrag wurde gespeichert.</div>
+      <div id="msgErr" class="alert error"   hidden>✖ Konnte den Beitrag nicht speichern. Bitte erneut versuchen.</div>
+      <div id="msgTooMany" class="alert error" hidden>✖ Es sind maximal 7 Bilder erlaubt. Überzählige wurden entfernt.</div>
     </form>
-    <div class="msg">
-      <script>
-        if (window.location.search.includes('saved=1')) {
-          document.write(\"✔ Beitrag wurde gespeichert!\");
-        }
-      </script>
-    </div>
-    <p><a href=\"/logout\">Logout</a></p>
   </div>
+
+  <script>
+    const MAX_FILES = 7;
+    const input  = document.getElementById('images');
+    const count  = document.getElementById('count');
+    const preview= document.getElementById('preview');
+    const msgOk  = document.getElementById('msgOk');
+    const msgErr = document.getElementById('msgErr');
+    const msgTooMany = document.getElementById('msgTooMany');
+    const btn    = document.getElementById('submitBtn');
+    const form   = document.getElementById('postForm');
+
+    // Meldungen aus URL lesen – Error hat Vorrang – und URL danach bereinigen
+    (function showQueryFeedback(){
+      const p = new URLSearchParams(location.search);
+      const hasSaved = p.get('saved') === '1';
+      const hasError = p.get('error') === '1';
+
+      if (hasError) {
+        msgErr.hidden = false;
+        msgOk.hidden = true;
+      } else if (hasSaved) {
+        msgOk.hidden = false;
+      }
+
+      if (hasSaved || hasError) {
+        history.replaceState(null, '', location.pathname);
+      }
+    })();
+
+    function renderPreview(files){
+      preview.innerHTML = '';
+      files.forEach(f => {
+        const chip = document.createElement('div');
+        chip.className = 'chip';
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(f);
+        img.onload = () => URL.revokeObjectURL(img.src);
+        const name = document.createElement('span');
+        name.textContent = f.name;
+        chip.appendChild(img);
+        chip.appendChild(name);
+        preview.appendChild(chip);
+      });
+    }
+
+    function enforceMax(){
+      msgTooMany.hidden = true;
+      const files = Array.from(input.files);
+      count.textContent = files.length;
+
+      if (files.length > MAX_FILES) {
+        const dt = new DataTransfer();
+        files.slice(0, MAX_FILES).forEach(f => dt.items.add(f));
+        input.files = dt.files;
+        count.textContent = MAX_FILES;
+        msgTooMany.hidden = false;
+      }
+      renderPreview(Array.from(input.files));
+    }
+
+    input.addEventListener('change', enforceMax);
+
+    // Beim Tippen/Ändern frühere Meldungen ausblenden (neuer Versuch)
+    ['title','content'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        msgOk.hidden = true;
+        msgErr.hidden = true;
+      });
+    });
+
+    form.addEventListener('submit', (e) => {
+      msgOk.hidden = true;
+      msgErr.hidden = true;
+      msgTooMany.hidden = true;
+
+      if (input.files.length > MAX_FILES) {
+        e.preventDefault();
+        enforceMax();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Speichern…';
+    });
+  </script>
 </body>
 </html>

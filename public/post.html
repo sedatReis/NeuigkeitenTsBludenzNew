@@ -5,86 +5,154 @@
   <title>Artikel</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <style>
+    /* ===== Helles Theme mit deiner Farbe ===== */
     :root{
-      --bg: #0f1420; --card:#0b1220; --text:#e5e7eb; --muted:#9ca3af; --primary:#3b82f6;
-      --ring: rgba(59,130,246,.35); --shadow: 0 10px 30px rgba(0,0,0,.35); --radius: 18px;
-    }
-    @media (prefers-color-scheme: light){
-      :root{ --bg:#f7f7fb; --card:#fff; --text:#111827; --muted:#6b7280; --shadow:0 10px 30px rgba(20,20,20,.1) }
+      --primary:#027bff;
+      --bg:#f7f9fe;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#667085;
+      --line:#e5e7eb;
+      --ring:rgba(2,123,255,.25);
+      --shadow:0 12px 34px rgba(15,23,42,.06);
+      --radius:18px;
     }
     *{box-sizing:border-box}
     body{
-      margin:0; font-family: ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
-      background: radial-gradient(1200px 500px at 80% -50%, rgba(59,130,246,.25), transparent 60%),
-                  radial-gradient(1000px 500px at 0% -40%, rgba(99,102,241,.25), transparent 60%),
-                  var(--bg);
-      color:var(--text);
+      margin:0;
+      font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+      background:var(--bg); color:var(--text);
+      -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
     }
-    .wrap{max-width:900px; margin:24px auto 60px; padding:0 20px}
-    .back{
-      display:inline-flex; align-items:center; gap:8px; text-decoration:none; color:var(--text);
-      border:1px solid rgba(255,255,255,.1); padding:10px 14px; border-radius:12px;
+
+    /* ===== Header ===== */
+    header{
+      position:sticky; top:0; z-index:50;
+      background:#ffffffcc; backdrop-filter:saturate(140%) blur(8px);
+      border-bottom:1px solid var(--line);
     }
-    .back:hover{border-color:var(--primary); box-shadow:0 0 0 6px var(--ring)}
+    .nav{
+      max-width:980px; margin:0 auto; padding:12px 20px;
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+    }
+    /* Zurück-Button im Header */
+    .home-btn{
+      display:inline-flex; align-items:center; gap:10px;
+      background:linear-gradient(135deg,#49a5ff,#027bff); color:#fff;
+      padding:10px 14px; border-radius:12px; font-weight:800;
+      border:1px solid #0b88ff; box-shadow:0 10px 20px rgba(2,123,255,.25);
+      text-decoration:none; white-space:nowrap; transition:.2s transform;
+    }
+    .home-btn:hover{ transform:translateY(-1px); }
+    .home-btn .arr{ font-size:18px; line-height:1; }
+
+    /* Rechtes Logo: wie in posts.html – ohne Box, voll sichtbar */
+    .logo-slot{ display:flex; align-items:center; justify-content:center; border:none; background:transparent; width:auto; height:auto; }
+    .logo-slot img{ height:65px; width:auto; object-fit:contain; display:block; }
+    @media (max-width:640px){ .logo-slot img{ height:45px; } }
+
+    /* Platzhalter NUR wenn Bild fehlt */
+    .logo-slot.placeholder{
+      width:65px; height:65px; border-radius:12px; border:1px solid var(--line);
+      background:#eef6ff; position:relative; color:#248cff; font-weight:800; font-size:12px;
+    }
+    .logo-slot.placeholder::after{
+      content:"Logo";
+      position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    }
+    @media (max-width:640px){
+      .logo-slot.placeholder{ width:45px; height:45px; }
+    }
+
+    /* ===== Wrapper & Karte ===== */
+    .wrap{max-width:980px; margin:24px auto 64px; padding:0 20px}
     .card{
-      margin-top:16px; background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
-      border:1px solid rgba(255,255,255,.08); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden;
+      margin-top:16px; background:var(--card);
+      border:1px solid var(--line); border-radius:var(--radius);
+      box-shadow:var(--shadow); overflow:hidden;
     }
-    .hero{
-      padding:20px 22px 10px;
-    }
+
+    /* ===== Headerbereich des Artikels ===== */
+    .hero{ padding:22px 22px 8px; }
     .title{
-      margin:0 0 6px; font-size:clamp(26px, 3.5vw, 40px); font-weight:900; letter-spacing:.2px;
-      background: linear-gradient(90deg,#fff, #c7d2fe 40%, #93c5fd 80%);
-      -webkit-background-clip:text; background-clip:text; color:transparent;
+      margin:0; font-size:clamp(26px,3.5vw,40px); font-weight:900; letter-spacing:.2px;
     }
-    .meta{margin:0; color:var(--muted); font-size:14px}
+    .title-underline{
+      width:64px; height:4px; border-radius:999px; background:var(--primary);
+      margin:10px 0 8px;
+    }
+    .meta{ margin:0; color:var(--muted); font-size:14px }
 
+    /* ===== Slider hell, Bild komplett sichtbar ===== */
     .slider{
-  position:relative; width:100%; aspect-ratio:16/9;
-  background:#0b1220; /* <— Letterbox-Hintergrund */
-  overflow:hidden; display:flex; align-items:center; justify-content:center;
-}
-.slide-img{
-  width:100%;
-  height:100%;
-  object-fit: contain;   /* <— zeigt das ganze Bild */
-  background:#0b1220;    /* <— füllt die Ränder (Letterboxing) */
-  opacity:0;
-  transform:scale(1.02);
-  transition:opacity .35s ease, transform .6s ease;
-}    .slide-img.show{opacity:1; transform:scale(1)}
-    .dots{position:absolute; left:0; right:0; bottom:12px; display:flex; gap:6px; justify-content:center}
-    .dot{width:8px; height:8px; border-radius:999px; background:rgba(255,255,255,.45)}
-    .dot.active{background:#fff; transform:scale(1.15)}
-    .ctrl{position:absolute; top:50%; transform:translateY(-50%); background:rgba(0,0,0,.55); color:#fff; border:0; width:42px; height:42px; border-radius:12px; cursor:pointer}
-    .ctrl.prev{left:10px} .ctrl.next{right:10px}
-    .no-image{display:flex; align-items:center; justify-content:center; color:var(--muted); width:100%; aspect-ratio:16/9; background:linear-gradient(135deg,#0f172a,#0b1220)}
+      position:relative; width:100%; aspect-ratio:16/9;
+      background:#f3f4f6; overflow:hidden;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .slide-img{
+      width:100%; height:100%; object-fit:contain; background:#f3f4f6;
+      opacity:0; transform:scale(1.02); transition:opacity .35s ease, transform .6s ease;
+    }
+    .slide-img.show{ opacity:1; transform:scale(1) }
 
-    .content{padding:20px 22px 26px; line-height:1.65; font-size:17px; white-space:pre-wrap}
+    .ctrl{
+      position:absolute; top:50%; transform:translateY(-50%);
+      background:#11182799; color:#fff; border:0; width:42px; height:42px; border-radius:12px; cursor:pointer
+    }
+    .ctrl.prev{ left:10px } .ctrl.next{ right:10px }
+
+    .dots{ position:absolute; left:0; right:0; bottom:12px; display:flex; gap:6px; justify-content:center }
+    .dot{ width:8px; height:8px; border-radius:999px; background:#cbd5e1 }
+    .dot.active{ background:var(--primary); transform:scale(1.1) }
+
+    .no-image{
+      display:flex; align-items:center; justify-content:center; color:#64748b;
+      width:100%; aspect-ratio:16/9; background:#f3f4f6
+    }
+
+    /* ===== Inhalt ===== */
+    .content{ padding:22px 22px 28px; line-height:1.68; font-size:17px; white-space:pre-wrap }
+    #notfound{ color:#b91c1c; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <a class="back" href="/posts">‹ Zurück zur Übersicht</a>
+  <header>
+    <div class="nav">
+      <!-- Links: Zurück zur Übersicht -->
+      <a class="home-btn" href="/posts"><span class="arr">←</span> Zurück zur Übersicht</a>
 
+      <!-- Rechts: Logo (wie in posts.html) -->
+      <div class="logo-slot placeholder" id="logoSlot">
+        <img id="logoImg" src="/logo.png" alt="Logo">
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
     <article class="card" id="article" hidden>
       <header class="hero">
         <h1 class="title" id="title"></h1>
+        <div class="title-underline"></div>
         <p class="meta" id="meta"></p>
       </header>
 
       <div id="media"></div>
-
       <div class="content" id="content"></div>
     </article>
 
-    <p id="notfound" style="display:none; color:#ef4444">Beitrag wurde nicht gefunden.</p>
+    <p id="notfound" style="display:none">Beitrag wurde nicht gefunden.</p>
   </div>
 
   <script>
+    // Logo: Platzhalter nur, wenn /logo.png fehlt
+    (function(){
+      const img = document.getElementById('logoImg');
+      const slot = document.getElementById('logoSlot');
+      img.addEventListener('load', () => { if (img.naturalWidth > 0) slot.classList.remove('placeholder'); });
+      img.addEventListener('error', () => { slot.classList.add('placeholder'); img.style.display = 'none'; });
+    })();
+
     function getIdFromUrl(){
-      // /post/:id  ODER ?id=...
       const pathId = location.pathname.startsWith('/post/') ? decodeURIComponent(location.pathname.split('/post/')[1] || '') : '';
       if (pathId) return pathId;
       const p = new URLSearchParams(location.search).get('id');
@@ -94,7 +162,6 @@
     async function loadPost(){
       const id = getIdFromUrl();
       if(!id){ showNotFound(); return; }
-
       try{
         const res = await fetch('/api/posts/' + encodeURIComponent(id), { cache: 'no-store' });
         if(!res.ok){ showNotFound(); return; }
@@ -114,11 +181,12 @@
       document.getElementById('title').textContent = post.title || '(Ohne Titel)';
       document.getElementById('content').textContent = post.content || '';
 
-      // "Datum" grob aus ID (YYYY-MM-DD_HH-MM-SS)
+      // Datum grob aus ID (YYYY-MM-DD_HH-MM-SS)
       const d = post.id?.split('_')[0]?.replaceAll('-', '.');
       document.getElementById('meta').textContent = d ? `Erstellt am ${d}` : '';
 
       const media = document.getElementById('media');
+      media.innerHTML = '';
       if(post.images && post.images.length){
         media.appendChild(createSlider(post.images));
       }else{
@@ -131,7 +199,7 @@
       document.getElementById('article').hidden = false;
     }
 
-    // Slider mit Autoplay + Pause bei Hover + Pfeilen + Dots
+    // Slider mit Autoplay + Pause bei Hover + Dots
     function createSlider(images){
       const wrap = document.createElement('div');
       wrap.className = 'slider';
@@ -142,9 +210,6 @@
       img.alt = 'Beitragsbild';
       img.className = 'slide-img show';
       img.src = images[idx];
-
-      const prev = document.createElement('button'); prev.className = 'ctrl prev'; prev.textContent = '‹';
-      const next = document.createElement('button'); next.className = 'ctrl next'; next.textContent = '›';
 
       const dotsWrap = document.createElement('div'); dotsWrap.className = 'dots';
       const dots = images.map((_, i) => {
@@ -166,16 +231,11 @@
       function start(){ if(images.length>1){ stop(); timer = setInterval(()=>show(idx+1), 5000); } }
       function stop(){ if(timer){ clearInterval(timer); timer = null; } }
 
-      prev.addEventListener('click', ()=>{ show(idx-1); start(); });
-      next.addEventListener('click', ()=>{ show(idx+1); start(); });
-
       wrap.addEventListener('mouseenter', stop);
       wrap.addEventListener('mouseleave', start);
 
       wrap.appendChild(img);
       if(images.length>1){
-        wrap.appendChild(prev);
-        wrap.appendChild(next);
         wrap.appendChild(dotsWrap);
         start();
       }

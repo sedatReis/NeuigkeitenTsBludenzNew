@@ -175,14 +175,14 @@ app.post('/admin', (req, res) => {
   const { username, password } = req.body;
   if (username === ADMIN_USER && password === ADMIN_PASS) {
     req.session.user = ADMIN_USER;
-    return res.redirect('/admin/create');
+    return res.redirect('/admin/create?login=1'); // <— Erfolgshinweis
   }
   res.redirect('/admin?error=1');
 });
 
-// Logout
+// Logout-Route (optional mit Info):
 app.get('/logout', (req, res) => {
-  req.session.destroy(() => res.redirect('/admin'));
+  req.session.destroy(() => res.redirect('/admin?loggedout=1'));
 });
 
 // Formular zur Beitragserstellung
@@ -191,16 +191,20 @@ app.get('/admin/create', requireAuth, (req, res) => {
 });
 
 // Post speichern
-app.post('/admin/create', requireAuth, upload.array('images', 5), (req, res) => {
+// Post speichern
+app.post('/admin/create', requireAuth, upload.array('images', 7), (req, res) => {
+  try {
     const { title, content } = req.body;
     const createdAt = new Date();
-  
-    // Bildpfade relativ zum Server (so wie im Frontend nutzbar)
     const images = (req.files || []).map(f => '/uploads/' + f.filename);
-  
+
     savePostToExcel({ title, content, images, createdAt });
-    res.redirect('/admin/create?saved=1');
-  });
+    res.redirect('/admin/create?saved=1');  // Erfolg
+  } catch (err) {
+    console.error('Create error:', err);
+    res.redirect('/admin/create?error=1');  // Fehler-Rückmeldung
+  }
+});
   
 // Post einzeln anschauen
   app.get('/api/posts/:id', (req, res) => {
