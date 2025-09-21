@@ -142,9 +142,109 @@ function savePostToExcel({ title, content, images, createdAt }) {
   }
   
 
+  function updatePostInExcel(id, { title, content, images }) {
+    if (!fs.existsSync(EXCEL_FILE)) throw new Error('Excel-Datei nicht gefunden.');
+    const wb = xlsx.readFile(EXCEL_FILE);
+  
+    if (!wb.SheetNames.includes(id)) throw new Error('Sheet/Beitrag existiert nicht: ' + id);
+  
+    const rows = [
+      ['Überschrift', title || ''],
+      ['Inhalt', content || ''],
+      ['Bilder', (images || []).join(', ')],
+    ];
+    const ws = xlsx.utils.aoa_to_sheet(rows);
+    wb.Sheets[id] = ws; // Blatt mit gleicher ID ersetzen
+    xlsx.writeFile(wb, EXCEL_FILE);
+  }
+  
+
+
+  function getAllPostsRaw() {
+    if (!fs.existsSync(EXCEL_FILE)) return [];
+    const wb = xlsx.readFile(EXCEL_FILE);
+    return wb.SheetNames.map((name) => {
+      const ws = wb.Sheets[name];
+      const rows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true }) || [];
+      const imagesStr = rows?.[2]?.[1] || '';
+      const images = imagesStr.split(',').map(s => s.trim()).filter(Boolean);
+      return { id: name, images };
+    });
+  }
+  
+  // Entfernt ein Blatt aus der Arbeitsmappe
+  function removeSheetFromWorkbook(id) {
+    if (!fs.existsSync(EXCEL_FILE)) throw new Error('Excel-Datei nicht gefunden.');
+    const wb = xlsx.readFile(EXCEL_FILE);
+    if (!wb.SheetNames.includes(id)) throw new Error('Beitrag existiert nicht: ' + id);
+  
+    // Blatt entfernen
+    delete wb.Sheets[id];
+    wb.SheetNames = wb.SheetNames.filter(n => n !== id);
+  
+    xlsx.writeFile(wb, EXCEL_FILE);
+  }
+  
+  // Löscht Bilder, die nicht mehr in anderen Posts verwendet werden
+  function deleteImagesIfUnreferenced(imagePaths = []) {
+    const all = getAllPostsRaw(); // nach dem Entfernen des Blatts aufrufen!
+    const stillUsed = new Set(all.flatMap(p => p.images));
+    imagePaths.forEach(p => {
+      if (!stillUsed.has(p)) {
+        // p ist z.B. "/uploads/abc.png" -> in Dateisystem-Pfad umwandeln
+        const diskPath = path.join(__dirname, p.replace(/^\//, ''));
+        fs.unlink(diskPath, (err) => {
+          if (err && err.code !== 'ENOENT') {
+            console.warn('Konnte Bild nicht löschen:', diskPath, err.message);
+          }
+        });
+      }
+    });
+  }
+  
+  function deletePostById(id, { removeImages = true } = {}) {
+    if (!fs.existsSync(EXCEL_FILE)) throw new Error('Excel-Datei nicht gefunden.');
+    const post = readPostById(id);
+    if (!post) throw new Error('Beitrag existiert nicht: ' + id);
+  
+    // 1) Blatt entfernen
+    removeSheetFromWorkbook(id);
+  
+    // 2) Optional Bilder löschen, falls sie nirgends sonst referenziert sind
+    if (removeImages && post.images?.length) {
+      deleteImagesIfUnreferenced(post.images);
+    }
+  }
+  
 
 
 // ---------- Routen ----------
+
+// Beitrag löschen (Form-POST)
+app.post('/admin/delete/:id', requireAuth, (req, res) => {
+  try {
+    const id = req.params.id;
+    // Checkbox aus dem Formular: removeImages = 'on' oder undefined
+    const removeImages = req.body?.removeImages === 'on';
+    deletePostById(id, { removeImages });
+    return res.redirect('/admin/edit?deleted=1');
+  } catch (err) {
+    console.error('Delete error:', err);
+    return res.redirect('/admin/edit?error=1');
+  }
+});
+
+
+// Liste & Editor-UI
+app.get('/admin/edit', requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'edit.html'));
+});
+
+// Einzelansicht-Route optional (Deep-Link)
+app.get('/admin/edit/:id', requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'edit.html'));
+});
+
 
 app.get('/api/posts', (req, res) => {
     try {
@@ -155,6 +255,32 @@ app.get('/api/posts', (req, res) => {
       res.status(500).json({ error: 'Konnte Beiträge nicht laden.' });
     }
   });
+
+  // Update eines bestehenden Beitrags
+app.post('/admin/update/:id', requireAuth, upload.array('newImages', 7), (req, res) => {
+  try {
+    const id = req.params.id;
+    // existingImages[] kommt aus dem Formular (Checkboxen / hidden inputs)
+    let existingImages = req.body.existingImages || [];
+    if (!Array.isArray(existingImages)) existingImages = existingImages ? [existingImages] : [];
+
+    // neu hochgeladene Dateien
+    const uploaded = (req.files || []).map(f => '/uploads/' + f.filename);
+    const allImages = [...existingImages, ...uploaded];
+
+    const { title, content } = req.body;
+
+    // Max 7 erzwingen (falls Frontend umgangen)
+    const images = allImages.slice(0, 7);
+
+    updatePostInExcel(id, { title, content, images });
+    res.redirect('/admin/edit?updated=1&id=' + encodeURIComponent(id));
+  } catch (err) {
+    console.error('Update error:', err);
+    res.redirect('/admin/edit?error=1');
+  }
+});
+
   
   // --- Seite zum Anzeigen der Beiträge ---
   app.get('/posts', (req, res) => {
