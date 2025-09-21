@@ -177,27 +177,32 @@
       document.getElementById('notfound').style.display = '';
     }
 
-    function renderPost(post){
-      document.getElementById('title').textContent = post.title || '(Ohne Titel)';
-      document.getElementById('content').textContent = post.content || '';
 
-      // Datum grob aus ID (YYYY-MM-DD_HH-MM-SS)
-      const d = post.id?.split('_')[0]?.replaceAll('-', '.');
-      document.getElementById('meta').textContent = d ? `Erstellt am ${d}` : '';
+  function renderPost(post){
+    document.getElementById('title').textContent = post.title || '(Ohne Titel)';
+    document.getElementById('content').textContent = post.content || '';
 
-      const media = document.getElementById('media');
-      media.innerHTML = '';
-      if(post.images && post.images.length){
-        media.appendChild(createSlider(post.images));
-      }else{
-        const ph = document.createElement('div');
-        ph.className = 'no-image';
-        ph.textContent = 'Kein Bild vorhanden';
-        media.appendChild(ph);
-      }
+    // Datum grob aus ID (YYYY-MM-DD_HH-MM-SS)
+    const dStr = post.id?.split('_')[0]?.replaceAll('-', '.');
+    const dateLabel = dStr ? `Erstellt am ${dStr}` : '';
+    const authorLabel = post.author ? `Verfasser: ${post.author}` : '';
+    const metaText = [dateLabel, authorLabel].filter(Boolean).join(' · ');
+    document.getElementById('meta').textContent = metaText;
 
-      document.getElementById('article').hidden = false;
+    const media = document.getElementById('media');
+    media.innerHTML = '';
+    if(post.images && post.images.length){
+      media.appendChild(createSlider(post.images));
+    }else{
+      const ph = document.createElement('div');
+      ph.className = 'no-image';
+      ph.textContent = 'Kein Bild vorhanden';
+      media.appendChild(ph);
     }
+
+    document.getElementById('article').hidden = false;
+  }
+
 
     // Slider mit Autoplay + Pause bei Hover + Dots
     function createSlider(images){

@@ -37,6 +37,16 @@
     .chip img{ width:40px; height:40px; object-fit:cover; border-radius:6px; background:#0b1220 }
 
     /* Buttons + Alerts */
+    .top-actions{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .btn-link{
+      display:inline-flex; align-items:center; gap:10px;
+      background:linear-gradient(135deg,#49a5ff,#027bff); color:#fff;
+      padding:10px 14px; border-radius:12px; font-weight:800;
+      border:1px solid #0b88ff; box-shadow:0 10px 20px rgba(2,123,255,.25);
+      text-decoration:none; white-space:nowrap; transition:.15s transform;
+    }
+    .btn-link:hover{ transform:translateY(-1px); }
+
     .actions{ margin-top:22px; display:flex; gap:12px; align-items:center }
     button{
       height:48px; padding:0 16px; border:0; border-radius:12px; cursor:pointer; font-weight:800; letter-spacing:.2px;
@@ -55,13 +65,15 @@
     }
     .alert.success{ color:#065f46; background:#ecfdf5; border-color:#a7f3d0 }
     .alert.error  { color:#991b1b; background:#fee2e2; border-color:#fecaca }
-    /* Fallback, falls hidden gesetzt ist */
     .alert[hidden]{ display:none !important; }
   </style>
 </head>
 <body>
   <div class="container">
-    <a class="link" href="/admin/edit">Beiträge bearbeiten</a>
+    <div class="top-actions">
+      <div></div>
+      <a class="btn-link" href="/admin/edit" aria-label="Beiträge bearbeiten">📝 Beiträge bearbeiten</a>
+    </div>
 
     <h1>Neuen Beitrag erstellen</h1>
     <p class="sub">Titel, Text und bis zu <strong>7 Bilder</strong>.</p>
@@ -78,6 +90,11 @@
       </div>
 
       <div class="field">
+        <label for="author">Verfasser</label>
+        <input id="author" name="author" type="text" placeholder="z. B. Max Mustermann" required />
+      </div>
+
+      <div class="field">
         <label for="images">Bilder (max. 7)</label>
         <input id="images" type="file" name="images" accept="image/*" multiple />
         <div class="hint"><span id="count">0</span>/7 ausgewählt</div>
@@ -89,7 +106,6 @@
         <a class="link" href="/logout">Logout</a>
       </div>
 
-      <!-- Rückmeldungen (standardmäßig versteckt) -->
       <div id="msgOk"  class="alert success" hidden>✔ Beitrag wurde gespeichert.</div>
       <div id="msgErr" class="alert error"   hidden>✖ Konnte den Beitrag nicht speichern. Bitte erneut versuchen.</div>
       <div id="msgTooMany" class="alert error" hidden>✖ Es sind maximal 7 Bilder erlaubt. Überzählige wurden entfernt.</div>
@@ -107,22 +123,13 @@
     const btn    = document.getElementById('submitBtn');
     const form   = document.getElementById('postForm');
 
-    // Meldungen aus URL lesen – Error hat Vorrang – und URL danach bereinigen
     (function showQueryFeedback(){
       const p = new URLSearchParams(location.search);
       const hasSaved = p.get('saved') === '1';
       const hasError = p.get('error') === '1';
-
-      if (hasError) {
-        msgErr.hidden = false;
-        msgOk.hidden = true;
-      } else if (hasSaved) {
-        msgOk.hidden = false;
-      }
-
-      if (hasSaved || hasError) {
-        history.replaceState(null, '', location.pathname);
-      }
+      if (hasError) { msgErr.hidden = false; msgOk.hidden = true; }
+      else if (hasSaved) { msgOk.hidden = false; }
+      if (hasSaved || hasError) { history.replaceState(null, '', location.pathname); }
     })();
 
     function renderPreview(files){
@@ -145,7 +152,6 @@
       msgTooMany.hidden = true;
       const files = Array.from(input.files);
       count.textContent = files.length;
-
       if (files.length > MAX_FILES) {
         const dt = new DataTransfer();
         files.slice(0, MAX_FILES).forEach(f => dt.items.add(f));
@@ -158,27 +164,18 @@
 
     input.addEventListener('change', enforceMax);
 
-    // Beim Tippen/Ändern frühere Meldungen ausblenden (neuer Versuch)
-    ['title','content'].forEach(id => {
+    ['title','content','author'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => {
-        msgOk.hidden = true;
-        msgErr.hidden = true;
+        msgOk.hidden = true; msgErr.hidden = true;
       });
     });
 
     form.addEventListener('submit', (e) => {
-      msgOk.hidden = true;
-      msgErr.hidden = true;
-      msgTooMany.hidden = true;
-
+      msgOk.hidden = true; msgErr.hidden = true; msgTooMany.hidden = true;
       if (input.files.length > MAX_FILES) {
-        e.preventDefault();
-        enforceMax();
-        return;
+        e.preventDefault(); enforceMax(); return;
       }
-
-      btn.disabled = true;
-      btn.textContent = 'Speichern…';
+      btn.disabled = true; btn.textContent = 'Speichern…';
     });
   </script>
 </body>

@@ -74,73 +74,73 @@ function loadOrCreateWorkbook() {
   return xlsx.utils.book_new();
 }
 
-function savePostToExcel({ title, content, images, createdAt }) {
-    const wb = loadOrCreateWorkbook();
-  
-    // Zeile 1 = Überschrift, Zeile 2 = Inhalt, Zeile 3 = Bildpfade
-    const rows = [
-      ['Überschrift', title || ''],
-      ['Inhalt', content || ''],
-      ['Bilder', (images || []).join(', ')], // mehrere Bilder als kommagetrennte Liste
-    ];
-  
-    const ws = xlsx.utils.aoa_to_sheet(rows);
-  
-    // Sheet-Name = Zeitstempel (max 31 Zeichen wegen Excel-Limit)
-    const sheetName = formatSheetName(createdAt).slice(0, 31);
-  
-    xlsx.utils.book_append_sheet(wb, ws, sheetName);
-    xlsx.writeFile(wb, EXCEL_FILE);
-  
-    return sheetName;
-  }
-  
-  function readAllPosts() {
-    if (!fs.existsSync(EXCEL_FILE)) return [];
-  
-    const wb = xlsx.readFile(EXCEL_FILE);
-    const posts = wb.SheetNames.map((name) => {
-      const ws = wb.Sheets[name];
-      const rows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true }) || [];
-  
-      const title = rows?.[0]?.[1] || '';   // Zeile 1, Spalte B
-      const content = rows?.[1]?.[1] || ''; // Zeile 2, Spalte B
-      const imagesStr = rows?.[2]?.[1] || '';// Zeile 3, Spalte B
-      const images = imagesStr
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean);
-  
-      return {
-        id: name,            // Sheet-Name = ID/Zeitstempel
-        title,
-        content,
-        images,
-        sheetName: name
-      };
-    });
-  
-    // Nach Zeitstempel absteigend (neueste oben)
-    posts.sort((a, b) => b.sheetName.localeCompare(a.sheetName));
-    return posts;
-  }
+function savePostToExcel({ title, content, images, author, createdAt }) {
+  const wb = loadOrCreateWorkbook();
 
-  function readPostById(id) {
-    if (!fs.existsSync(EXCEL_FILE)) return null;
-    const wb = xlsx.readFile(EXCEL_FILE);
+  // Zeile 1 = Überschrift, Zeile 2 = Inhalt, Zeile 3 = Bilder, Zeile 4 = Autor
+  const rows = [
+    ['Überschrift', title || ''],
+    ['Inhalt', content || ''],
+    ['Bilder', (images || []).join(', ')],
+    ['Autor', author || ''],
+  ];
+
+  const ws = xlsx.utils.aoa_to_sheet(rows);
+  const sheetName = formatSheetName(createdAt).slice(0, 31);
+  xlsx.utils.book_append_sheet(wb, ws, sheetName);
+  xlsx.writeFile(wb, EXCEL_FILE);
+
+  return sheetName;
+}
+
   
-    if (!wb.SheetNames.includes(id)) return null;
-    const ws = wb.Sheets[id];
+function readAllPosts() {
+  if (!fs.existsSync(EXCEL_FILE)) return [];
+
+  const wb = xlsx.readFile(EXCEL_FILE);
+  const posts = wb.SheetNames.map((name) => {
+    const ws = wb.Sheets[name];
     const rows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true }) || [];
-  
-    const title = rows?.[0]?.[1] || '';
-    const content = rows?.[1]?.[1] || '';
+
+    const title     = rows?.[0]?.[1] || '';
+    const content   = rows?.[1]?.[1] || '';
     const imagesStr = rows?.[2]?.[1] || '';
+    const author    = rows?.[3]?.[1] || '';
+
     const images = imagesStr.split(',').map(s => s.trim()).filter(Boolean);
-  
-    return { id, title, content, images };
-  }
-  
+
+    return {
+      id: name,
+      title,
+      content,
+      images,
+      author,       // <-- jetzt mit dabei
+      sheetName: name
+    };
+  });
+
+  posts.sort((a, b) => b.sheetName.localeCompare(a.sheetName));
+  return posts;
+}
+
+function readPostById(id) {
+  if (!fs.existsSync(EXCEL_FILE)) return null;
+  const wb = xlsx.readFile(EXCEL_FILE);
+
+  if (!wb.SheetNames.includes(id)) return null;
+  const ws = wb.Sheets[id];
+  const rows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true }) || [];
+
+  const title     = rows?.[0]?.[1] || '';
+  const content   = rows?.[1]?.[1] || '';
+  const imagesStr = rows?.[2]?.[1] || '';
+  const author    = rows?.[3]?.[1] || '';
+
+  const images = imagesStr.split(',').map(s => s.trim()).filter(Boolean);
+
+  return { id, title, content, images, author };
+}
+
 
   function updatePostInExcel(id, { title, content, images }) {
     if (!fs.existsSync(EXCEL_FILE)) throw new Error('Excel-Datei nicht gefunden.');
@@ -320,17 +320,18 @@ app.get('/admin/create', requireAuth, (req, res) => {
 // Post speichern
 app.post('/admin/create', requireAuth, upload.array('images', 7), (req, res) => {
   try {
-    const { title, content } = req.body;
+    const { title, content, author } = req.body;   // <-- author dazu
     const createdAt = new Date();
     const images = (req.files || []).map(f => '/uploads/' + f.filename);
 
-    savePostToExcel({ title, content, images, createdAt });
-    res.redirect('/admin/create?saved=1');  // Erfolg
+    savePostToExcel({ title, content, images, author, createdAt });
+    res.redirect('/admin/create?saved=1');
   } catch (err) {
     console.error('Create error:', err);
-    res.redirect('/admin/create?error=1');  // Fehler-Rückmeldung
+    res.redirect('/admin/create?error=1');
   }
 });
+
   
 // Post einzeln anschauen
   app.get('/api/posts/:id', (req, res) => {
