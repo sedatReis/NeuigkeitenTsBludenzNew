@@ -5,7 +5,6 @@
   <title>Artikel</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <style>
-    /* ===== Helles Theme mit deiner Farbe ===== */
     :root{
       --primary:#027bff;
       --bg:#f7f9fe;
@@ -13,7 +12,6 @@
       --text:#0f172a;
       --muted:#667085;
       --line:#e5e7eb;
-      --ring:rgba(2,123,255,.25);
       --shadow:0 12px 34px rgba(15,23,42,.06);
       --radius:18px;
     }
@@ -24,8 +22,6 @@
       background:var(--bg); color:var(--text);
       -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
     }
-
-    /* ===== Header ===== */
     header{
       position:sticky; top:0; z-index:50;
       background:#ffffffcc; backdrop-filter:saturate(140%) blur(8px);
@@ -35,7 +31,6 @@
       max-width:980px; margin:0 auto; padding:12px 20px;
       display:flex; align-items:center; justify-content:space-between; gap:16px;
     }
-    /* Zurück-Button im Header */
     .home-btn{
       display:inline-flex; align-items:center; gap:10px;
       background:linear-gradient(135deg,#49a5ff,#027bff); color:#fff;
@@ -46,44 +41,21 @@
     .home-btn:hover{ transform:translateY(-1px); }
     .home-btn .arr{ font-size:18px; line-height:1; }
 
-    /* Rechtes Logo: wie in posts.html – ohne Box, voll sichtbar */
     .logo-slot{ display:flex; align-items:center; justify-content:center; border:none; background:transparent; width:auto; height:auto; }
     .logo-slot img{ height:65px; width:auto; object-fit:contain; display:block; }
     @media (max-width:640px){ .logo-slot img{ height:45px; } }
 
-    /* Platzhalter NUR wenn Bild fehlt */
-    .logo-slot.placeholder{
-      width:65px; height:65px; border-radius:12px; border:1px solid var(--line);
-      background:#eef6ff; position:relative; color:#248cff; font-weight:800; font-size:12px;
-    }
-    .logo-slot.placeholder::after{
-      content:"Logo";
-      position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-    }
-    @media (max-width:640px){
-      .logo-slot.placeholder{ width:45px; height:45px; }
-    }
-
-    /* ===== Wrapper & Karte ===== */
     .wrap{max-width:980px; margin:24px auto 64px; padding:0 20px}
     .card{
       margin-top:16px; background:var(--card);
       border:1px solid var(--line); border-radius:var(--radius);
       box-shadow:var(--shadow); overflow:hidden;
     }
-
-    /* ===== Headerbereich des Artikels ===== */
     .hero{ padding:22px 22px 8px; }
-    .title{
-      margin:0; font-size:clamp(26px,3.5vw,40px); font-weight:900; letter-spacing:.2px;
-    }
-    .title-underline{
-      width:64px; height:4px; border-radius:999px; background:var(--primary);
-      margin:10px 0 8px;
-    }
+    .title{ margin:0; font-size:clamp(26px,3.5vw,40px); font-weight:900; letter-spacing:.2px; }
+    .title-underline{ width:64px; height:4px; border-radius:999px; background:var(--primary); margin:10px 0 8px; }
     .meta{ margin:0; color:var(--muted); font-size:14px }
 
-    /* ===== Slider hell, Bild komplett sichtbar ===== */
     .slider{
       position:relative; width:100%; aspect-ratio:16/9;
       background:#f3f4f6; overflow:hidden;
@@ -94,23 +66,18 @@
       opacity:0; transform:scale(1.02); transition:opacity .35s ease, transform .6s ease;
     }
     .slide-img.show{ opacity:1; transform:scale(1) }
-
+    .dots{ position:absolute; left:0; right:0; bottom:12px; display:flex; gap:6px; justify-content:center }
+    .dot{ width:8px; height:8px; border-radius:999px; background:#cbd5e1; cursor:pointer }
+    .dot.active{ background:var(--primary); transform:scale(1.1) }
     .ctrl{
       position:absolute; top:50%; transform:translateY(-50%);
-      background:#11182799; color:#fff; border:0; width:42px; height:42px; border-radius:12px; cursor:pointer
+      background:#11182799; color:#fff; border:0; width:42px; height:42px;
+      border-radius:12px; cursor:pointer; font-size:22px; line-height:1;
+      display:flex; align-items:center; justify-content:center;
     }
-    .ctrl.prev{ left:10px } .ctrl.next{ right:10px }
-
-    .dots{ position:absolute; left:0; right:0; bottom:12px; display:flex; gap:6px; justify-content:center }
-    .dot{ width:8px; height:8px; border-radius:999px; background:#cbd5e1 }
-    .dot.active{ background:var(--primary); transform:scale(1.1) }
-
-    .no-image{
-      display:flex; align-items:center; justify-content:center; color:#64748b;
-      width:100%; aspect-ratio:16/9; background:#f3f4f6
-    }
-
-    /* ===== Inhalt ===== */
+    .ctrl.prev{ left:10px }
+    .ctrl.next{ right:10px }
+    .no-image{ display:flex; align-items:center; justify-content:center; color:#64748b; width:100%; aspect-ratio:16/9; background:#f3f4f6 }
     .content{ padding:22px 22px 28px; line-height:1.68; font-size:17px; white-space:pre-wrap }
     #notfound{ color:#b91c1c; }
   </style>
@@ -118,10 +85,7 @@
 <body>
   <header>
     <div class="nav">
-      <!-- Links: Zurück zur Übersicht -->
       <a class="home-btn" href="/posts"><span class="arr">←</span> Zurück zur Übersicht</a>
-
-      <!-- Rechts: Logo (wie in posts.html) -->
       <div class="logo-slot placeholder" id="logoSlot">
         <img id="logoImg" src="/logo.png" alt="Logo">
       </div>
@@ -135,16 +99,14 @@
         <div class="title-underline"></div>
         <p class="meta" id="meta"></p>
       </header>
-
       <div id="media"></div>
       <div class="content" id="content"></div>
     </article>
-
     <p id="notfound" style="display:none">Beitrag wurde nicht gefunden.</p>
   </div>
 
   <script>
-    // Logo: Platzhalter nur, wenn /logo.png fehlt
+    // Logo Placeholder
     (function(){
       const img = document.getElementById('logoImg');
       const slot = document.getElementById('logoSlot');
@@ -173,74 +135,97 @@
       }
     }
 
-    function showNotFound(){
-      document.getElementById('notfound').style.display = '';
+    function showNotFound(){ document.getElementById('notfound').style.display = ''; }
+
+    function renderPost(post){
+      document.getElementById('title').textContent = post.title || '(Ohne Titel)';
+      document.getElementById('content').textContent = post.content || '';
+
+      const dStr = post.id?.split('_')[0]?.replaceAll('-', '.');
+      const dateLabel = dStr ? `Erstellt am ${dStr}` : '';
+      const authorLabel = post.author ? `Verfasser: ${post.author}` : '';
+      const metaText = [dateLabel, authorLabel].filter(Boolean).join(' · ');
+      document.getElementById('meta').textContent = metaText;
+
+      const media = document.getElementById('media');
+      media.innerHTML = '';
+
+      const items = [];
+      if (Array.isArray(post.images) && post.images.length){
+        post.images.forEach(src => items.push({ type: 'image', src }));
+      }
+      if (post.video){ items.push({ type: 'video', src: post.video }); }
+
+      if (items.length){ media.appendChild(createSlider(items)); }
+      else{
+        const ph = document.createElement('div');
+        ph.className = 'no-image';
+        ph.textContent = 'Kein Medium vorhanden';
+        media.appendChild(ph);
+      }
+      document.getElementById('article').hidden = false;
     }
 
-
-  function renderPost(post){
-    document.getElementById('title').textContent = post.title || '(Ohne Titel)';
-    document.getElementById('content').textContent = post.content || '';
-
-    // Datum grob aus ID (YYYY-MM-DD_HH-MM-SS)
-    const dStr = post.id?.split('_')[0]?.replaceAll('-', '.');
-    const dateLabel = dStr ? `Erstellt am ${dStr}` : '';
-    const authorLabel = post.author ? `Verfasser: ${post.author}` : '';
-    const metaText = [dateLabel, authorLabel].filter(Boolean).join(' · ');
-    document.getElementById('meta').textContent = metaText;
-
-    const media = document.getElementById('media');
-    media.innerHTML = '';
-    if(post.images && post.images.length){
-      media.appendChild(createSlider(post.images));
-    }else{
-      const ph = document.createElement('div');
-      ph.className = 'no-image';
-      ph.textContent = 'Kein Bild vorhanden';
-      media.appendChild(ph);
-    }
-
-    document.getElementById('article').hidden = false;
-  }
-
-
-    // Slider mit Autoplay + Pause bei Hover + Dots
-    function createSlider(images){
+    function createSlider(items){
       const wrap = document.createElement('div');
       wrap.className = 'slider';
 
       let idx = 0, timer = null;
-
-      const img = document.createElement('img');
-      img.alt = 'Beitragsbild';
-      img.className = 'slide-img show';
-      img.src = images[idx];
+      const stage = document.createElement('div');
+      stage.style.width = '100%'; stage.style.height = '100%';
+      stage.style.display = 'flex'; stage.style.alignItems = 'center'; stage.style.justifyContent = 'center';
+      wrap.appendChild(stage);
 
       const dotsWrap = document.createElement('div'); dotsWrap.className = 'dots';
-      const dots = images.map((_, i) => {
+      const dots = items.map((_, i) => {
         const d = document.createElement('div');
         d.className = 'dot' + (i===0 ? ' active' : '');
+        d.addEventListener('click', () => show(i));
         dotsWrap.appendChild(d);
         return d;
       });
 
-      function show(n){
-        idx = (n + images.length) % images.length;
-        img.classList.remove('show');
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{
-          img.src = images[idx];
-          img.classList.add('show');
-        }));
-        dots.forEach((d,i)=>d.className = 'dot' + (i===idx ? ' active' : ''));
+      const btnPrev = document.createElement('button');
+      btnPrev.className = 'ctrl prev'; btnPrev.textContent = '‹';
+      btnPrev.addEventListener('click', () => show(idx - 1));
+
+      const btnNext = document.createElement('button');
+      btnNext.className = 'ctrl next'; btnNext.textContent = '›';
+      btnNext.addEventListener('click', () => show(idx + 1));
+
+      function clearStage(){ while(stage.firstChild){ stage.removeChild(stage.firstChild); } }
+      function renderSlide(i){
+        clearStage();
+        const it = items[i];
+        if (it.type === 'image'){
+          const img = document.createElement('img');
+          img.alt = 'Beitragsbild'; img.className = 'slide-img show'; img.src = it.src;
+          stage.appendChild(img);
+        } else if (it.type === 'video'){
+          const vid = document.createElement('video');
+          vid.src = it.src; vid.controls = true; vid.playsInline = true;
+          vid.style.width = '100%'; vid.style.height = '100%'; vid.style.objectFit = 'contain';
+          stage.appendChild(vid);
+          vid.addEventListener('play', stop);
+        }
       }
-      function start(){ if(images.length>1){ stop(); timer = setInterval(()=>show(idx+1), 5000); } }
+
+      function show(n){
+        idx = (n + items.length) % items.length;
+        renderSlide(idx);
+        dots.forEach((d,i)=>d.className = 'dot' + (i===idx ? ' active' : ''));
+        start();
+      }
+      function start(){ stop(); if (items.length>1 && items[idx].type==='image'){ timer = setInterval(()=> show(idx+1), 5000); } }
       function stop(){ if(timer){ clearInterval(timer); timer = null; } }
 
       wrap.addEventListener('mouseenter', stop);
       wrap.addEventListener('mouseleave', start);
 
-      wrap.appendChild(img);
-      if(images.length>1){
+      renderSlide(idx);
+      if (items.length>1){
+        wrap.appendChild(btnPrev);
+        wrap.appendChild(btnNext);
         wrap.appendChild(dotsWrap);
         start();
       }

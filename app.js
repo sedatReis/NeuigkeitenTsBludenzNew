@@ -74,29 +74,27 @@ function loadOrCreateWorkbook() {
   return xlsx.utils.book_new();
 }
 
-function savePostToExcel({ title, content, images, author, createdAt }) {
+function savePostToExcel({ title, content, images, video, author, createdAt }) {
   const wb = loadOrCreateWorkbook();
 
-  // Zeile 1 = Überschrift, Zeile 2 = Inhalt, Zeile 3 = Bilder, Zeile 4 = Autor
+  // Zeile 1 = Überschrift, 2 = Inhalt, 3 = Bilder, 4 = Autor, 5 = Video
   const rows = [
     ['Überschrift', title || ''],
     ['Inhalt', content || ''],
     ['Bilder', (images || []).join(', ')],
     ['Autor', author || ''],
+    ['Video', video || ''],
   ];
 
   const ws = xlsx.utils.aoa_to_sheet(rows);
   const sheetName = formatSheetName(createdAt).slice(0, 31);
   xlsx.utils.book_append_sheet(wb, ws, sheetName);
   xlsx.writeFile(wb, EXCEL_FILE);
-
   return sheetName;
 }
 
-  
 function readAllPosts() {
   if (!fs.existsSync(EXCEL_FILE)) return [];
-
   const wb = xlsx.readFile(EXCEL_FILE);
   const posts = wb.SheetNames.map((name) => {
     const ws = wb.Sheets[name];
@@ -106,17 +104,10 @@ function readAllPosts() {
     const content   = rows?.[1]?.[1] || '';
     const imagesStr = rows?.[2]?.[1] || '';
     const author    = rows?.[3]?.[1] || '';
+    const video     = rows?.[4]?.[1] || '';
 
     const images = imagesStr.split(',').map(s => s.trim()).filter(Boolean);
-
-    return {
-      id: name,
-      title,
-      content,
-      images,
-      author,       // <-- jetzt mit dabei
-      sheetName: name
-    };
+    return { id: name, title, content, images, author, video, sheetName: name };
   });
 
   posts.sort((a, b) => b.sheetName.localeCompare(a.sheetName));
@@ -126,7 +117,6 @@ function readAllPosts() {
 function readPostById(id) {
   if (!fs.existsSync(EXCEL_FILE)) return null;
   const wb = xlsx.readFile(EXCEL_FILE);
-
   if (!wb.SheetNames.includes(id)) return null;
   const ws = wb.Sheets[id];
   const rows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true }) || [];
@@ -135,28 +125,31 @@ function readPostById(id) {
   const content   = rows?.[1]?.[1] || '';
   const imagesStr = rows?.[2]?.[1] || '';
   const author    = rows?.[3]?.[1] || '';
+  const video     = rows?.[4]?.[1] || '';
 
   const images = imagesStr.split(',').map(s => s.trim()).filter(Boolean);
+  return { id, title, content, images, author, video };
+}
 
-  return { id, title, content, images, author };
+// Optional: falls du im Editor später auch Video ändern willst.
+function updatePostInExcel(id, { title, content, images, author, video }) {
+  if (!fs.existsSync(EXCEL_FILE)) throw new Error('Excel-Datei nicht gefunden.');
+  const current = readPostById(id);
+  if (!current) throw new Error('Sheet/Beitrag existiert nicht: ' + id);
+
+  const rows = [
+    ['Überschrift', title ?? current.title ?? ''],
+    ['Inhalt',      content ?? current.content ?? ''],
+    ['Bilder',      (images ?? current.images ?? []).join(', ')],
+    ['Autor',       author ?? current.author ?? ''],
+    ['Video',       (typeof video === 'string' ? video : (current.video || ''))],
+  ];
+  const wb = xlsx.readFile(EXCEL_FILE);
+  wb.Sheets[id] = xlsx.utils.aoa_to_sheet(rows);
+  xlsx.writeFile(wb, EXCEL_FILE);
 }
 
 
-  function updatePostInExcel(id, { title, content, images }) {
-    if (!fs.existsSync(EXCEL_FILE)) throw new Error('Excel-Datei nicht gefunden.');
-    const wb = xlsx.readFile(EXCEL_FILE);
-  
-    if (!wb.SheetNames.includes(id)) throw new Error('Sheet/Beitrag existiert nicht: ' + id);
-  
-    const rows = [
-      ['Überschrift', title || ''],
-      ['Inhalt', content || ''],
-      ['Bilder', (images || []).join(', ')],
-    ];
-    const ws = xlsx.utils.aoa_to_sheet(rows);
-    wb.Sheets[id] = ws; // Blatt mit gleicher ID ersetzen
-    xlsx.writeFile(wb, EXCEL_FILE);
-  }
   
 
 
@@ -318,19 +311,30 @@ app.get('/admin/create', requireAuth, (req, res) => {
 
 // Post speichern
 // Post speichern
-app.post('/admin/create', requireAuth, upload.array('images', 7), (req, res) => {
+// Post speichern: 1 Bild + 1 Video
+// Post speichern: bis zu 7 Bilder + 1 Video
+app.post('/admin/create', requireAuth, upload.fields([
+  { name: 'images', maxCount: 7 },
+  { name: 'video',  maxCount: 1 }
+]), (req, res) => {
   try {
-    const { title, content, author } = req.body;   // <-- author dazu
+    const { title, content, author } = req.body;
     const createdAt = new Date();
-    const images = (req.files || []).map(f => '/uploads/' + f.filename);
 
-    savePostToExcel({ title, content, images, author, createdAt });
+    const imageFiles = (req.files?.images || []).map(f => '/uploads/' + f.filename);
+    const videoFiles = (req.files?.video  || []).map(f => '/uploads/' + f.filename);
+
+    const images = imageFiles.slice(0, 7); // Safety
+    const video  = videoFiles[0] || '';    // optional
+
+    savePostToExcel({ title, content, images, video, author, createdAt });
     res.redirect('/admin/create?saved=1');
   } catch (err) {
     console.error('Create error:', err);
     res.redirect('/admin/create?error=1');
   }
 });
+
 
   
 // Post einzeln anschauen

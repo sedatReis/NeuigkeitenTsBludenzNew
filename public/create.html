@@ -15,7 +15,6 @@
     h1{ margin:0 0 8px; font-size:32px; }
     .sub{ margin:0 0 18px; color:var(--muted) }
 
-    /* Felder */
     .field{ margin-top:16px }
     label{ display:block; font-weight:700; margin-bottom:8px }
     input[type="text"], textarea{
@@ -27,16 +26,16 @@
     }
     textarea{ resize:vertical; min-height:140px }
 
-    /* File input / Preview */
     .hint{ margin-top:6px; color:var(--muted); font-size:13px }
     .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
     .chip{
       display:flex; align-items:center; gap:8px; border:1px solid #e5e7eb; border-radius:10px; padding:6px 8px;
       background:#f9fafb; font-size:13px;
     }
-    .chip img{ width:40px; height:40px; object-fit:cover; border-radius:6px; background:#0b1220 }
+    .chip img, .chip video{
+      width:40px; height:40px; object-fit:cover; border-radius:6px; background:#0b1220
+    }
 
-    /* Buttons + Alerts */
     .top-actions{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
     .btn-link{
       display:inline-flex; align-items:center; gap:10px;
@@ -76,7 +75,7 @@
     </div>
 
     <h1>Neuen Beitrag erstellen</h1>
-    <p class="sub">Titel, Text und bis zu <strong>7 Bilder</strong>.</p>
+    <p class="sub">Titel, Text, <strong>1 Bild</strong> und optional <strong>1 Video</strong>.</p>
 
     <form id="postForm" method="post" action="/admin/create" enctype="multipart/form-data" novalidate>
       <div class="field">
@@ -94,12 +93,22 @@
         <input id="author" name="author" type="text" placeholder="z. B. Max Mustermann" required />
       </div>
 
-      <div class="field">
-        <label for="images">Bilder (max. 7)</label>
-        <input id="images" type="file" name="images" accept="image/*" multiple />
-        <div class="hint"><span id="count">0</span>/7 ausgewählt</div>
-        <div id="preview" class="chips"></div>
-      </div>
+ <!-- BILDER: bis zu 7 -->
+<div class="field">
+  <label for="images">Bilder (max. 7)</label>
+  <input id="images" type="file" name="images" accept="image/*" multiple />
+  <div class="hint"><span id="countImg">0</span>/7 ausgewählt</div>
+  <div id="previewImg" class="chips"></div>
+</div>
+
+<!-- VIDEO: optional 1 -->
+<div class="field">
+  <label for="video">Video (optional, max. 1)</label>
+  <input id="video" type="file" name="video" accept="video/*" />
+  <div class="hint" id="videoInfo">Kein Video ausgewählt</div>
+  <div id="previewVid" class="chips"></div>
+</div>
+
 
       <div class="actions">
         <button type="submit" id="submitBtn">Beitrag speichern</button>
@@ -108,21 +117,24 @@
 
       <div id="msgOk"  class="alert success" hidden>✔ Beitrag wurde gespeichert.</div>
       <div id="msgErr" class="alert error"   hidden>✖ Konnte den Beitrag nicht speichern. Bitte erneut versuchen.</div>
-      <div id="msgTooMany" class="alert error" hidden>✖ Es sind maximal 7 Bilder erlaubt. Überzählige wurden entfernt.</div>
     </form>
   </div>
 
   <script>
-    const MAX_FILES = 7;
-    const input  = document.getElementById('images');
-    const count  = document.getElementById('count');
-    const preview= document.getElementById('preview');
+    const MAX_IMAGES = 7;
+    const imgInput   = document.getElementById('images');
+    const imgCount   = document.getElementById('countImg');
+    const imgPreview = document.getElementById('previewImg');
+  
+    const vidInput   = document.getElementById('video');
+    const vidInfo    = document.getElementById('videoInfo');
+    const vidPreview = document.getElementById('previewVid');
+  
     const msgOk  = document.getElementById('msgOk');
     const msgErr = document.getElementById('msgErr');
-    const msgTooMany = document.getElementById('msgTooMany');
     const btn    = document.getElementById('submitBtn');
     const form   = document.getElementById('postForm');
-
+  
     (function showQueryFeedback(){
       const p = new URLSearchParams(location.search);
       const hasSaved = p.get('saved') === '1';
@@ -131,9 +143,9 @@
       else if (hasSaved) { msgOk.hidden = false; }
       if (hasSaved || hasError) { history.replaceState(null, '', location.pathname); }
     })();
-
-    function renderPreview(files){
-      preview.innerHTML = '';
+  
+    function renderImgPreview(files){
+      imgPreview.innerHTML = '';
       files.forEach(f => {
         const chip = document.createElement('div');
         chip.className = 'chip';
@@ -142,41 +154,59 @@
         img.onload = () => URL.revokeObjectURL(img.src);
         const name = document.createElement('span');
         name.textContent = f.name;
-        chip.appendChild(img);
-        chip.appendChild(name);
-        preview.appendChild(chip);
+        chip.appendChild(img); chip.appendChild(name);
+        imgPreview.appendChild(chip);
       });
+      imgCount.textContent = String(files.length);
     }
-
-    function enforceMax(){
-      msgTooMany.hidden = true;
-      const files = Array.from(input.files);
-      count.textContent = files.length;
-      if (files.length > MAX_FILES) {
+  
+    function enforceMaxImages(){
+      const files = Array.from(imgInput.files || []);
+      if (files.length > MAX_IMAGES){
         const dt = new DataTransfer();
-        files.slice(0, MAX_FILES).forEach(f => dt.items.add(f));
-        input.files = dt.files;
-        count.textContent = MAX_FILES;
-        msgTooMany.hidden = false;
+        files.slice(0, MAX_IMAGES).forEach(f => dt.items.add(f));
+        imgInput.files = dt.files;
       }
-      renderPreview(Array.from(input.files));
+      renderImgPreview(Array.from(imgInput.files || []));
     }
-
-    input.addEventListener('change', enforceMax);
-
+  
+    imgInput.addEventListener('change', enforceMaxImages);
+  
+    function secondsToHMS(s){
+      s = Math.floor(s||0);
+      const m = Math.floor(s/60), ss = String(s%60).padStart(2,'0');
+      return `${m}:${ss}`;
+    }
+  
+    vidInput.addEventListener('change', () => {
+      vidPreview.innerHTML = '';
+      const f = vidInput.files?.[0];
+      if (!f){ vidInfo.textContent = 'Kein Video ausgewählt'; return; }
+      const chip = document.createElement('div'); chip.className = 'chip';
+      const v = document.createElement('video'); v.muted = true;
+      v.src = URL.createObjectURL(f);
+      v.onloadedmetadata = () => {
+        vidInfo.textContent = `Ausgewählt: ${f.name} (${secondsToHMS(v.duration)})`;
+        URL.revokeObjectURL(v.src);
+      };
+      const name = document.createElement('span'); name.textContent = f.name;
+      chip.appendChild(v); chip.appendChild(name);
+      vidPreview.appendChild(chip);
+    });
+  
     ['title','content','author'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => {
         msgOk.hidden = true; msgErr.hidden = true;
       });
     });
-
+  
     form.addEventListener('submit', (e) => {
-      msgOk.hidden = true; msgErr.hidden = true; msgTooMany.hidden = true;
-      if (input.files.length > MAX_FILES) {
-        e.preventDefault(); enforceMax(); return;
-      }
+      msgOk.hidden = true; msgErr.hidden = true;
+      // final safety
+      enforceMaxImages();
       btn.disabled = true; btn.textContent = 'Speichern…';
     });
   </script>
+  
 </body>
 </html>
